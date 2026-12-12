@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isSuperAdminEmail, isSuspensionActive } from '../src/shared/domain';
+import { isSuperAdminEmail, isSuspensionActive } from '../src/shared/domain.js';
 import type {
   AccountStatus,
   NotificationItem,
@@ -13,7 +13,7 @@ import type {
   UserPublic,
   UserRole,
   UserSelf,
-} from '../src/shared/types';
+} from '../src/shared/types.js';
 
 export interface StoredUser {
   id: string;

@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { RequestHandler } from 'express';
 import { Pool, type PoolClient } from 'pg';
-import { createInitialState, store, type DatabaseState } from './store';
+import { createInitialState, store, type DatabaseState } from './store.js';
 
 const clients = new AsyncLocalStorage<PoolClient>();
 
