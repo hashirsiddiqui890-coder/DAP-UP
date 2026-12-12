@@ -51,7 +51,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   // Reset fields
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [previewResetCode, setPreviewResetCode] = useState<string | null>(null);
 
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleConfigured, setGoogleConfigured] = useState(isGoogleAuthAvailable());
@@ -265,7 +264,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     }
     setBusy(true);
     try {
-      const res = await apiRequest<{ message: string; previewResetCode?: string }>(
+      const res = await apiRequest<{ message: string }>(
         '/api/auth/forgot-password',
         {
           method: 'POST',
@@ -273,10 +272,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
         },
       );
       setInfo(res.message);
-      if (res.previewResetCode) {
-        setPreviewResetCode(res.previewResetCode);
-        setResetCode(res.previewResetCode);
-      }
+      setResetCode('');
       setMode('reset');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not initiate reset.');
@@ -300,7 +296,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
         body: JSON.stringify({ code: resetCode.trim(), newPassword }),
       });
       setInfo(res.message);
-      setPreviewResetCode(null);
       setPassword('');
       setMode('login');
     } catch (err) {
@@ -386,7 +381,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             <p className="mt-1.5 text-xs text-[#A1A1AA]">
               {mode === 'login' && 'Choose your Google account or sign in with your credentials.'}
               {mode === 'register' && 'Pick a unique handle and join the feed.'}
-              {mode === 'forgot' && 'Enter your username or email to generate a code.'}
+              {mode === 'forgot' && 'Enter your username or email to request a reset code.'}
               {mode === 'reset' && 'Set a new password with at least 8 characters.'}
             </p>
           </div>
@@ -404,14 +399,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
           {info && (
             <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-[#6D28D9]/15 border border-[#8B5CF6]/30 px-3.5 py-2.5 text-xs text-violet-200">
               <ShieldCheck size={16} className="shrink-0 mt-0.5 text-[#A78BFA]" />
-              <div className="space-y-1">
-                <p>{info}</p>
-                {previewResetCode && (
-                  <p className="font-mono-nums text-[#A78BFA] font-semibold">
-                    Reset code: {previewResetCode}
-                  </p>
-                )}
-              </div>
+              <p>{info}</p>
             </div>
           )}
 
