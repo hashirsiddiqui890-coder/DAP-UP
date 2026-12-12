@@ -34,31 +34,65 @@ export function reservePasswordReset(
   return { code, tokenHash };
 }
 
-export function getResetMailer() {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.DABUP_RESET_EMAIL_FROM?.trim();
-  if (!apiKey || !from) return undefined;
-  return {
-    apiKey,
-    async send(recipient: string, reset: { code: string; tokenHash: string }) {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': `dabup/reset/${reset.tokenHash}`,
-        },
-        body: JSON.stringify({
-          from,
-          to: [recipient],
-          subject: 'Your DAB UP password reset code',
-          text: `Your DAB UP password reset code is ${reset.code}.
+interface ResetEmail {
+  code: string;
+  tokenHash: string;
+}
 
-Enter this code on the DAB UP password reset screen within 15 minutes. If you did not request a password reset, you can ignore this email.`,
-        }),
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) throw new Error('Reset email provider declined the message.');
-    },
-  };
+const subject = 'Your DAB UP password reset code';
+
+function resetMessage(code: string): string {
+  return `Your DAB UP password reset code is ${code}.
+
+Enter this code on the DAB UP password reset screen within 15 minutes. If you did not request a password reset, you can ignore this email.`;
+}
+
+async function sendEmail(url: string, headers: Record<string, string>, body: object): Promise<void> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error('Reset email provider declined the message.');
+}
+
+export function getResetMailer() {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const resendFrom = process.env.DABUP_RESET_EMAIL_FROM?.trim();
+  const brevoKey = process.env.BREVO_API_KEY?.trim();
+  const brevoFrom = process.env.DABUP_BREVO_SENDER_EMAIL?.trim();
+
+  if (resendKey && resendFrom) {
+    return {
+      apiKey: resendKey,
+      send(recipient: string, reset: ResetEmail) {
+        return sendEmail('https://api.resend.com/emails', {
+          Authorization: `Bearer ${resendKey}`,
+          'Idempotency-Key': `dabup/reset/${reset.tokenHash}`,
+        }, {
+          from: resendFrom,
+          to: [recipient],
+          subject,
+          text: resetMessage(reset.code),
+        });
+      },
+    };
+  }
+
+  if (brevoKey && brevoFrom) {
+    return {
+      apiKey: brevoKey,
+      send(recipient: string, reset: ResetEmail) {
+        return sendEmail('https://api.brevo.com/v3/smtp/email', { 'api-key': brevoKey }, {
+          sender: { name: 'DAB UP', email: brevoFrom },
+          to: [{ email: recipient }],
+          subject,
+          textContent: resetMessage(reset.code),
+        });
+      },
+    };
+  }
+
+  return undefined;
 }
