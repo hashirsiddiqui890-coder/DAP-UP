@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "bun run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path((?!index$).+)", "destination": "/api/index?__dabup_api=:path" },
+    { "source": "/uploads/:file", "destination": "/api/index?__dabup_upload=:file" }
+  ]
+}

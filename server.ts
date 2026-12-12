@@ -14,6 +14,7 @@ import {
   verifySessionToken,
 } from './server/auth';
 import { store, UPLOADS_DIR, type StoredPost, type StoredUser } from './server/store';
+import { hostedDatabaseEnabled, readHostedUpload, saveHostedUpload, withHostedDatabase } from './server/postgres';
 import {
   computeSuspensionExpiry,
   evaluateVerificationEligibility,
@@ -234,15 +235,48 @@ function requireSuperAdmin(req: AuthedRequest, res: Response, next: NextFunction
   });
 }
 
-async function startServer() {
+export function createApp(hosted = hostedDatabaseEnabled()) {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '28mb' }));
+  app.use(express.json({ limit: hosted ? '4mb' : '28mb' }));
 
-  app.use('/uploads', (_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    next();
-  }, express.static(UPLOADS_DIR));
+  if (hosted) {
+    app.get('/uploads/:filename', async (req, res) => {
+      if (!/^media_[a-f0-9]{12}\.[a-z0-9]+$/.test(req.params.filename)) {
+        res.sendStatus(404);
+        return;
+      }
+      try {
+        const stored = await readHostedUpload(req.params.filename);
+        if (!stored) {
+          res.sendStatus(404);
+          return;
+        }
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+        res.type(stored.mime_type).send(stored.content);
+      } catch {
+        res.sendStatus(503);
+      }
+    });
+
+    // Vercel requests can run in separate instances. The client polls instead
+    // of keeping a connection open to a process-local event broadcaster.
+    app.get('/api/events', (_req, res) => res.sendStatus(204));
+    app.use('/api', (_req, res, next) => {
+      res.setHeader('Cache-Control', 'private, no-store');
+      if ((process.env.DABUP_SESSION_SECRET?.trim().length ?? 0) < 32) {
+        res.status(503).json({ error: 'DAB UP session configuration is unavailable.' });
+        return;
+      }
+      next();
+    }, withHostedDatabase);
+  } else {
+    app.use('/uploads', (_req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      next();
+    }, express.static(UPLOADS_DIR));
+  }
 
   // Health & Config Check
   app.get('/api/health', (_req, res) => {
@@ -278,6 +312,7 @@ async function startServer() {
       adminClaimed: store.db.adminClaimed,
       registrationOpen: store.db.settings.registrationOpen,
       maintenanceBanner: store.db.settings.maintenanceBanner,
+      passwordResetAvailable: !hosted,
     });
   });
 
@@ -326,6 +361,10 @@ async function startServer() {
       res.status(400).json({ error: 'Please enter a valid email address.' });
       return;
     }
+    if (isSuperAdminEmail(cleanEmail)) {
+      res.status(400).json({ error: 'Use Google sign-in for this account.' });
+      return;
+    }
     if (store.db.users.some((u) => u.email === cleanEmail)) {
       res.status(409).json({ error: 'An account with this email already exists.' });
       return;
@@ -352,7 +391,6 @@ async function startServer() {
     }
 
     const now = Date.now();
-    const isOwner = isSuperAdminEmail(cleanEmail);
     const isHashirHandle =
       usernameCheck.normalized === 'hashirsiddiqui' ||
       usernameCheck.normalized === 'hashirsiddiqui890';
@@ -365,9 +403,9 @@ async function startServer() {
       passwordHash: hashPassword(String(password)),
       bio: '',
       avatarUrl: safeAvatar,
-      isVerified: isOwner || isHashirHandle,
+      isVerified: isHashirHandle,
       emailVerified: false,
-      role: isOwner ? 'admin' : 'user',
+      role: 'user',
       status: 'active',
       suspendedUntil: null,
       suspensionDays: null,
@@ -388,11 +426,13 @@ async function startServer() {
 
     const verifyRawToken = crypto.randomBytes(16).toString('hex');
     store.db.users.push(newUser);
-    store.db.emailVerifyTokens.push({
-      tokenHash: crypto.createHash('sha256').update(verifyRawToken).digest('hex'),
-      userId: newUser.id,
-      expiresAt: now + 1000 * 60 * 60 * 24,
-    });
+    if (!hosted) {
+      store.db.emailVerifyTokens.push({
+        tokenHash: crypto.createHash('sha256').update(verifyRawToken).digest('hex'),
+        userId: newUser.id,
+        expiresAt: now + 1000 * 60 * 60 * 24,
+      });
+    }
 
     const sid = generateSessionId();
     store.db.sessions.push({
@@ -408,7 +448,7 @@ async function startServer() {
     res.status(201).json({
       token,
       user: store.toSelfUser(newUser),
-      verificationCode: verifyRawToken,
+      ...(!hosted ? { verificationCode: verifyRawToken } : {}),
     });
   });
 
@@ -428,7 +468,7 @@ async function startServer() {
       (u) => u.email === rawId || u.username === cleanUsername,
     );
 
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || isSuperAdminEmail(user.email) || !verifyPassword(password, user.passwordHash)) {
       res.status(401).json({ error: 'Invalid username/email or password.' });
       return;
     }
@@ -440,7 +480,6 @@ async function startServer() {
     }
 
     if (
-      isSuperAdminEmail(user.email) ||
       user.username === 'hashirsiddiqui' ||
       user.username === 'hashirsiddiqui890'
     ) {
@@ -492,7 +531,7 @@ async function startServer() {
             name?: string;
             picture?: string;
           };
-          if (data.email) {
+          if (data.email && data.email_verified === true) {
             googleEmail = data.email.trim().toLowerCase();
             googleName = (data.name || '').trim();
             googlePicture = (data.picture || '').trim();
@@ -513,10 +552,16 @@ async function startServer() {
           );
           if (lookupRes.ok) {
             const payload = (await lookupRes.json()) as {
-              users?: Array<{ email?: string; displayName?: string; photoUrl?: string }>;
+              users?: Array<{
+                email?: string; emailVerified?: boolean; displayName?: string; photoUrl?: string;
+                providerUserInfo?: Array<{ providerId?: string; email?: string }>;
+              }>;
             };
             const first = payload.users?.[0];
-            if (first?.email) {
+            if (first?.email && first.emailVerified === true && first.providerUserInfo?.some(
+              (provider) => provider.providerId === 'google.com' &&
+                provider.email?.trim().toLowerCase() === first.email?.trim().toLowerCase(),
+            )) {
               googleEmail = first.email.trim().toLowerCase();
               googleName = (first.displayName || '').trim();
               googlePicture = (first.photoUrl || '').trim();
@@ -543,6 +588,12 @@ async function startServer() {
       if (blockReason) {
         res.status(403).json({ error: blockReason });
         return;
+      }
+      if (!user.emailVerified && hosted) {
+        // An unverified signup cannot retain access once the email owner signs in.
+        user.passwordHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+        const verifiedUserId = user.id;
+        store.db.sessions = store.db.sessions.filter((session) => session.userId !== verifiedUserId);
       }
       user.emailVerified = true;
       user.lastActiveAt = now;
@@ -657,6 +708,10 @@ async function startServer() {
 
   // Forgot & Reset Password
   app.post('/api/auth/forgot-password', (req, res) => {
+    if (hosted) {
+      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+      return;
+    }
     const rawId = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
     const cleanUsername = normalizeUsername(rawId);
     const user = store.db.users.find((u) => u.email === rawId || u.username === cleanUsername);
@@ -682,6 +737,10 @@ async function startServer() {
   });
 
   app.post('/api/auth/reset-password', (req, res) => {
+    if (hosted) {
+      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+      return;
+    }
     const { code, newPassword } = req.body ?? {};
     const cleanCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
     const passCheck = validatePassword(String(newPassword || ''));
@@ -708,6 +767,10 @@ async function startServer() {
 
   // Email verification
   app.post('/api/auth/send-verification', requireAuth, (req: AuthedRequest, res) => {
+    if (hosted) {
+      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+      return;
+    }
     const user = req.currentUser!;
     if (user.emailVerified) {
       res.json({ ok: true, alreadyVerified: true });
@@ -725,6 +788,10 @@ async function startServer() {
   });
 
   app.post('/api/auth/verify-email', requireAuth, (req: AuthedRequest, res) => {
+    if (hosted) {
+      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+      return;
+    }
     const user = req.currentUser!;
     const rawCode = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     if (!rawCode) {
@@ -762,7 +829,7 @@ async function startServer() {
     'audio/mp4': '.m4a',
   };
 
-  app.post('/api/media/upload', requireAuth, (req: AuthedRequest, res) => {
+  app.post('/api/media/upload', requireAuth, async (req: AuthedRequest, res) => {
     const { dataUrl, mimeType } = req.body ?? {};
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
       res.status(400).json({ error: 'Invalid media payload.' });
@@ -791,7 +858,13 @@ async function startServer() {
       res.status(400).json({ error: 'Invalid target path.' });
       return;
     }
-    fs.writeFileSync(targetPath, buffer);
+    try {
+      if (hosted) await saveHostedUpload(filename, detectedMime, buffer);
+      else fs.writeFileSync(targetPath, buffer);
+    } catch {
+      res.status(503).json({ error: 'Media storage is temporarily unavailable.' });
+      return;
+    }
     res.status(201).json({
       url: `/uploads/${filename}`,
       mediaType: detectedMime.startsWith('video/') ? 'video' : detectedMime.startsWith('audio/') ? 'audio' : 'image',
@@ -2448,6 +2521,12 @@ async function startServer() {
     res.json({ settings: store.db.settings });
   });
 
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
+  return app;
+}
+
+export async function startServer() {
+  const app = createApp();
   // Vite / Static Frontend Hosting
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -2518,8 +2597,3 @@ export class ErrorOverlay extends HTMLElement {}
     console.log(`DAB UP server running at http://localhost:${PORT}`);
   });
 }
-
-startServer().catch((err) => {
-  console.error('Failed to start DAB UP server:', err);
-  process.exit(1);
-});
