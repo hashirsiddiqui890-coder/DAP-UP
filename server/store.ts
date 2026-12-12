@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isSuperAdminEmail, isSuspensionActive } from '../src/shared/domain';
@@ -161,7 +162,7 @@ function isDemoAccount(user: Pick<StoredUser, 'id' | 'email'>): boolean {
   return DEMO_USER_IDS.has(user.id) || user.email.toLowerCase().endsWith('@dabup.example');
 }
 
-function createInitialState(): DatabaseState {
+export function createInitialState(): DatabaseState {
   return {
     users: [],
     follows: [],
@@ -194,15 +195,26 @@ function createInitialState(): DatabaseState {
 }
 
 class DataStore {
-  private state: DatabaseState;
+  private localState?: DatabaseState;
+  private readonly requests = new AsyncLocalStorage<{ state: DatabaseState; dirty: boolean }>();
+
+  withDatabase<T>(state: DatabaseState, run: (snapshot: { state: DatabaseState; dirty: boolean }) => T): T {
+    const snapshot = { state, dirty: false };
+    return this.requests.run(snapshot, () => run(snapshot));
+  }
+
+  private get state(): DatabaseState {
+    const snapshot = this.requests.getStore();
+    if (snapshot) return snapshot.state;
+    if (process.env.VERCEL === '1') throw new Error('Database request context is unavailable.');
+    if (!this.localState) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      this.localState = this.load();
+    }
+    return this.localState;
+  }
   private onlineUsers = new Map<string, number>();
   private typingMap = new Map<string, Map<string, number>>();
-
-  constructor() {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    this.state = this.load();
-  }
 
   private load(): DatabaseState {
     if (fs.existsSync(DB_FILE)) {
@@ -356,7 +368,13 @@ class DataStore {
   }
 
   save(nextState = this.state): void {
-    this.state = nextState;
+    const snapshot = this.requests.getStore();
+    if (snapshot) {
+      snapshot.state = nextState;
+      snapshot.dirty = true;
+      return;
+    }
+    this.localState = nextState;
     const tmp = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(this.state, null, 2), 'utf8');
     fs.renameSync(tmp, DB_FILE);
@@ -369,8 +387,9 @@ class DataStore {
   markOnline(userId: string): void {
     this.onlineUsers.set(userId, Date.now());
     const user = this.state.users.find((u) => u.id === userId);
-    if (user) {
+    if (user && Date.now() - user.lastActiveAt >= 60_000) {
       user.lastActiveAt = Date.now();
+      if (this.requests.getStore()) this.save();
     }
   }
 
