@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090B" />
+    <title>DAB UP — Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #09090b;
+        color: #fafafa;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #13131a;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 24px;
+        padding: 36px 28px;
+        text-align: center;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 20px;
+        display: block;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #a1a1aa;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      button {
+        background: #8b5cf6;
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #7c3aed;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="/assets/aistudio/Vibrant_Four-Quadrant_Gear_Emblem_4a2afd6a.png" alt="DAB UP" class="logo" />
+      <h1>You're currently offline</h1>
+      <p>
+        DAB UP needs a connection to refresh your feed, stories, and direct messages. Reconnect to jump back in.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try Reconnecting</button>
+    </main>
+  </body>
+</html>

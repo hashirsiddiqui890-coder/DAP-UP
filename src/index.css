@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-canvas: #0d0d10;
+    --bg-main: #111113;
+    --bg-secondary: #151519;
+    --bg-card: #18181d;
+    --bg-elevated: #222228;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-subtle: #2b2b33;
+    --violet-primary: #6d28d9;
+    --violet-secondary: #8b5cf6;
+    --violet-glow: #a78bfa;
+    --text-primary: #ffffff;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background-color: #0d0d10;
+    color: #ffffff;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.004em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  .font-editorial {
+    font-family: "Instrument Serif", Georgia, serif;
+    letter-spacing: 0.005em;
+    word-spacing: 0.04em;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  label[for] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #8b5cf6;
+    outline-offset: 2px;
+  }
+
+  .font-mono-nums {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Ambient dark studio canvas + floating glass surfaces */
+.dabup-canvas-bg {
+  background-color: #0d0d10;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -12%, rgba(109, 40, 217, 0.14), transparent 70%),
+    radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.06), transparent 45%);
+}
+
+/* Subtle editorial chat room backdrop with warm espresso & electric violet glow */
+.dabup-chat-bg {
+  background-color: #0e0d12;
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(109, 40, 217, 0.16), transparent 46%),
+    radial-gradient(circle at 84% 78%, rgba(115, 81, 62, 0.18), transparent 48%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+.glass-dock {
+  background: rgba(20, 20, 25, 0.78);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 24px 60px -16px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-card {
+  background: rgba(24, 24, 30, 0.88);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow:
+    0 14px 38px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.glass-elevated {
+  background: rgba(28, 28, 35, 0.92);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 28px 70px -12px rgba(0, 0, 0, 0.85),
+    0 0 40px -16px rgba(109, 40, 217, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@keyframes dabup-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.dabup-shimmer {
+  background: linear-gradient(
+    105deg,
+    #18181d 22%,
+    rgba(139, 92, 246, 0.14) 48%,
+    #25252e 54%,
+    #18181d 78%
+  );
+  background-size: 220% 100%;
+  animation: dabup-shimmer 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dabup-shimmer {
+    animation: none;
+  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.55);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DAB UP",
+  "description": "DAB UP — Your World, Your Feed. A dark premium social media platform with electric purple identity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
