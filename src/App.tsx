@@ -204,6 +204,31 @@ export default function App() {
     const token = getAuthToken();
     const eventsUrl = token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events';
     const es = new EventSource(eventsUrl);
+    let polling: ReturnType<typeof setInterval> | undefined;
+    let lastUnread: string | undefined;
+    const refreshUnread = () => {
+      if (document.visibilityState !== 'visible') return;
+      void Promise.all([
+        apiRequest<{ unreadCount: number }>('/api/notifications'),
+        apiRequest<{ conversations: Array<{ unreadCount: number }> }>('/api/conversations'),
+      ]).then(([notifications, conversations]) => {
+        const unreadMessages = conversations.conversations.reduce((sum, item) => sum + item.unreadCount, 0);
+        const unread = notifications.unreadCount + ':' + unreadMessages;
+        setUnreadNotifications(notifications.unreadCount);
+        setUnreadMessages(unreadMessages);
+        if (unread !== lastUnread) {
+          lastUnread = unread;
+          setRealtimeSeq((value) => value + 1);
+        }
+      }).catch(() => {});
+    };
+    es.onerror = () => {
+      if (polling) return;
+      es.close();
+      refreshUnread();
+      polling = setInterval(refreshUnread, 30_000);
+      document.addEventListener('visibilitychange', refreshUnread);
+    };
     es.addEventListener('notification', (ev) => {
       setUnreadNotifications((c) => c + 1);
       setRealtimeSeq((s) => s + 1);
@@ -239,6 +264,8 @@ export default function App() {
 
     return () => {
       es.close();
+      if (polling) clearInterval(polling);
+      document.removeEventListener('visibilitychange', refreshUnread);
     };
   }, [currentUser?.id]);
 
