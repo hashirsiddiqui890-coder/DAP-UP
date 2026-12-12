@@ -13,8 +13,9 @@ import {
   verifyPassword,
   verifySessionToken,
 } from './server/auth.js';
+import { getResetMailer, reservePasswordReset, resetCodeHash } from './server/password-reset.js';
 import { store, UPLOADS_DIR, type StoredPost, type StoredUser } from './server/store.js';
-import { hostedDatabaseEnabled, readHostedUpload, saveHostedUpload, withHostedDatabase } from './server/postgres.js';
+import { afterDatabaseCommit, hostedDatabaseEnabled, readHostedUpload, saveHostedUpload, withHostedDatabase } from './server/postgres.js';
 import {
   computeSuspensionExpiry,
   evaluateVerificationEligibility,
@@ -312,7 +313,7 @@ export function createApp(hosted = hostedDatabaseEnabled()) {
       adminClaimed: store.db.adminClaimed,
       registrationOpen: store.db.settings.registrationOpen,
       maintenanceBanner: store.db.settings.maintenanceBanner,
-      passwordResetAvailable: !hosted,
+      passwordResetAvailable: Boolean(getResetMailer()),
     });
   });
 
@@ -706,62 +707,63 @@ export function createApp(hosted = hostedDatabaseEnabled()) {
     res.json({ ok: true });
   });
 
-  // Forgot & Reset Password
+  // Password reset codes are sent only to the account's stored email address.
   app.post('/api/auth/forgot-password', (req, res) => {
-    if (hosted) {
-      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+    const mailer = getResetMailer();
+    if (!mailer) {
+      res.status(503).json({ error: 'Password reset email is temporarily unavailable.' });
       return;
     }
-    const rawId = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
-    const cleanUsername = normalizeUsername(rawId);
-    const user = store.db.users.find((u) => u.email === rawId || u.username === cleanUsername);
-    if (!user) {
-      // Do not reveal account existence
-      res.json({ ok: true, message: 'If an account matches, a reset code has been generated.' });
+
+    const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
+    if (!identifier || identifier.length > 254) {
+      res.status(400).json({ error: 'Enter your username or email.' });
       return;
     }
-    const resetCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const tokenHash = crypto.createHash('sha256').update(resetCode).digest('hex');
-    store.db.resetTokens = store.db.resetTokens.filter((t) => t.userId !== user.id);
-    store.db.resetTokens.push({
-      tokenHash,
-      userId: user.id,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-    });
-    store.save();
-    res.json({
-      ok: true,
-      message: 'Password reset code generated (valid for 15 minutes).',
-      previewResetCode: resetCode,
-    });
+    const username = normalizeUsername(identifier);
+    const user = identifier.includes('@')
+      ? store.db.users.find((account) => account.email === identifier)
+      : store.db.users.find((account) => account.username === username);
+
+    if (user && user.status !== 'banned' && !isSuperAdminEmail(user.email)) {
+      const reset = reservePasswordReset(store.db, user.id, req.ip ?? 'unknown', mailer.apiKey);
+      if (reset) {
+        store.save();
+        const email = user.email;
+        afterDatabaseCommit(() => mailer.send(email, reset));
+      }
+    }
+    res.json({ ok: true, message: 'If an eligible account matches, we’ll email a reset code. The code expires in 15 minutes.' });
   });
 
   app.post('/api/auth/reset-password', (req, res) => {
-    if (hosted) {
-      res.status(503).json({ error: 'Email delivery is not configured. Accounts using Google can sign in with Google.' });
+    const { code, newPassword } = req.body ?? {};
+    if (typeof newPassword !== 'string' || Buffer.byteLength(newPassword) > 1024) {
+      res.status(400).json({ error: 'Enter a valid new password.' });
       return;
     }
-    const { code, newPassword } = req.body ?? {};
-    const cleanCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
-    const passCheck = validatePassword(String(newPassword || ''));
+    const passCheck = validatePassword(newPassword);
     if (!passCheck.valid) {
       res.status(400).json({ error: passCheck.error });
       return;
     }
-    const tokenHash = crypto.createHash('sha256').update(cleanCode).digest('hex');
-    const entry = store.db.resetTokens.find((t) => t.tokenHash === tokenHash && t.expiresAt > Date.now());
-    if (!entry) {
+
+    const tokenHash = resetCodeHash(code);
+    const entry = tokenHash && store.db.resetTokens.find((token) =>
+      token.tokenHash === tokenHash && token.expiresAt > Date.now(),
+    );
+    const user = entry ? store.db.users.find((account) => account.id === entry.userId) : undefined;
+    if (!user || user.status === 'banned' || isSuperAdminEmail(user.email)) {
       res.status(400).json({ error: 'Invalid or expired reset code.' });
       return;
     }
-    const user = store.db.users.find((u) => u.id === entry.userId);
-    if (!user) {
-      res.status(404).json({ error: 'User not found.' });
-      return;
-    }
-    user.passwordHash = hashPassword(String(newPassword));
-    store.db.resetTokens = store.db.resetTokens.filter((t) => t.tokenHash !== tokenHash);
+
+    user.passwordHash = hashPassword(newPassword);
+    user.emailVerified = true;
+    store.db.resetTokens = store.db.resetTokens.filter((token) => token.userId !== user.id);
+    store.db.sessions = store.db.sessions.filter((session) => session.userId !== user.id);
     store.save();
+    clearSessionCookie(req, res);
     res.json({ ok: true, message: 'Password updated. You can now sign in.' });
   });
 

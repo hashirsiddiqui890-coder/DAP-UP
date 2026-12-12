@@ -6,5 +6,5 @@
 - Open `/api/health` on the preview. Test registration, email/password sign-in, session restore, and logout before promoting the deployment.
 - If existing accounts are stored in a legacy `.data/dabup-db.json`, restore that verified backup into the `dabup_state` row before taking traffic. Existing files need a separate import into `dabup_uploads`. The first connection initializes an empty database if there is no state row.
 - Configure the Vercel hostname as an authorized domain in Firebase Authentication for Google sign-in.
-- Password reset and email verification through email are unavailable on hosted deployments until a real email delivery flow is configured. The development-only code previews are disabled on the hosted API.
+- Configure a send-only `RESEND_API_KEY` and `DABUP_RESET_EMAIL_FROM` from a verified Resend domain to enable password reset emails. Verify delivery to a separate inbox before announcing the feature. Resets invalidate existing sessions. Registration email verification remains unavailable on hosted deployments.
 - Vercel limits the function request body. This deployment uses a 4 MiB JSON limit and stores uploads in Postgres. Larger uploads will need a separate direct upload implementation.
