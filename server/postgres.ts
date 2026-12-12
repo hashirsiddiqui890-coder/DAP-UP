@@ -2,9 +2,22 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { RequestHandler } from 'express';
 import { Pool, type PoolClient } from 'pg';
+import { waitUntil } from '@vercel/functions';
 import { createInitialState, store, type DatabaseState } from './store.js';
 
 const clients = new AsyncLocalStorage<PoolClient>();
+const commits = new AsyncLocalStorage<Array<(committed: boolean) => void>>();
+
+export function afterDatabaseCommit(task: () => Promise<void>): void {
+  const callbacks = commits.getStore();
+  const result = callbacks
+    ? new Promise<boolean>((resolve) => callbacks.push(resolve)).then((committed) => {
+        if (committed) return task();
+      })
+    : Promise.resolve().then(task);
+  const safeResult = result.catch(() => console.error('DAB UP could not send a password reset email.'));
+  if (process.env.VERCEL === '1') waitUntil(safeResult);
+}
 
 let pool: Pool | undefined;
 let initialization: Promise<void> | undefined;
@@ -99,15 +112,18 @@ async function attachTransaction(req: IncomingMessage, res: ServerResponse, next
       return;
     }
     let settled = false;
-    clients.run(client, () => store.withDatabase(state, (snapshot) => {
+    const callbacks: Array<(committed: boolean) => void> = [];
+    clients.run(client, () => commits.run(callbacks, () => store.withDatabase(state, (snapshot) => {
       const settle = async (commit: boolean) => {
         try {
           if (commit && snapshot.dirty) {
             await client.query('UPDATE dabup_state SET data = $1 WHERE id = 1', [JSON.stringify(snapshot.state)]);
           }
           await client.query(commit ? 'COMMIT' : 'ROLLBACK');
+          callbacks.forEach((callback) => callback(commit));
         } catch (error) {
           await client.query('ROLLBACK').catch(() => {});
+          callbacks.forEach((callback) => callback(false));
           throw error;
         } finally {
           client.release();
@@ -132,7 +148,7 @@ async function attachTransaction(req: IncomingMessage, res: ServerResponse, next
         return res;
       } as ServerResponse['end'];
       next();
-    }));
+    })));
   } catch (error) {
     console.error('Failed to open DAB UP database transaction:', error instanceof Error ? error.name : 'UnknownError');
     sendUnavailable(res, originalEnd);

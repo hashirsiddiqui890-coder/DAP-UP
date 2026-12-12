@@ -136,6 +136,7 @@ export interface DatabaseState {
   reports: ReportItem[];
   sessions: StoredSession[];
   resetTokens: StoredResetToken[];
+  resetDeliveries?: Array<{ requester: string; sentAt: number }>;
   emailVerifyTokens: Array<{ tokenHash: string; userId: string; expiresAt: number }>;
   adminClaimed: boolean;
   adminPasscodeHash: string | null;
