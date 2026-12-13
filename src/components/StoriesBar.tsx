@@ -34,7 +34,7 @@ interface StoriesBarProps {
 const STORY_REACTIONS = [
   { emoji: '⚡', label: 'Zap', Icon: Zap },
   { emoji: '🔥', label: 'Fire', Icon: Flame },
-  { emoji: '💜', label: 'Love', Icon: Heart },
+  { emoji: '💚', label: 'Love', Icon: Heart },
   { emoji: '👏', label: 'Applause', Icon: ThumbsUp },
 ] as const;
 
@@ -190,22 +190,26 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
 
   return (
     <>
-      <section aria-label="Stories" className="glass-card rounded-3xl px-4 py-3.5">
-        <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+      <section
+        aria-label="Stories"
+        className="w-full border-b border-black/[0.08] dark:border-white/[0.09] px-3 sm:px-4 py-2.5"
+      >
+        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar">
           {/* Add Story button */}
           <motion.button
             whileTap={{ scale: 0.95 }}
             type="button"
             onClick={onAddStory}
-            className="flex flex-col items-center gap-1.5 shrink-0 group focus:outline-none"
+            aria-label="Add to your story"
+            className="flex flex-col items-center gap-1 shrink-0 group focus:outline-none"
           >
-            <div className="relative w-14 h-14 rounded-full p-[2px] bg-[#141418] border border-dashed border-[#8B5CF6]/70 group-hover:border-[#A78BFA] flex items-center justify-center transition-colors">
+            <div className="relative w-[52px] h-[52px] rounded-full p-[2px] border border-black/[0.12] dark:border-white/[0.18] flex items-center justify-center transition-colors">
               <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size="md" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#6D28D9] border-2 border-[#18181D] flex items-center justify-center text-white shadow-sm">
-                <Plus size={12} strokeWidth={2.4} />
+              <span className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[var(--dab-accent)] border-2 border-[#FAFAFA] dark:border-[#09090B] flex items-center justify-center text-[var(--dab-on-accent)]">
+                <Plus size={11} strokeWidth={2.7} />
               </span>
             </div>
-            <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white max-w-[64px] truncate transition-colors">
+            <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white max-w-[60px] truncate transition-colors">
               Your Story
             </span>
           </motion.button>
@@ -214,17 +218,9 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
             <button
               type="button"
               onClick={onAddStory}
-              className="flex-1 min-w-0 text-left px-3.5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216]/80 hover:border-[#8B5CF6]/55 transition-colors flex items-center gap-3"
+              className="text-left text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors truncate py-2"
             >
-              <span className="w-8 h-8 rounded-xl bg-[#6D28D9]/20 border border-[#8B5CF6]/35 flex items-center justify-center text-[#A78BFA] shrink-0">
-                <Zap size={16} strokeWidth={1.85} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white">Share a 24h Story</p>
-                <p className="text-[11px] text-[#A1A1AA] truncate">
-                  Tap to share a 24h photo or video.
-                </p>
-              </div>
+              Share a 24h photo or video story
             </button>
           ) : (
             orderedStories.map((story, idx) => (
@@ -241,20 +237,20 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                   playUiSound('tap');
                   setActiveIndex(idx);
                 }}
-                className="flex flex-col items-center gap-1.5 shrink-0 group focus:outline-none"
+                className="flex flex-col items-center gap-1 shrink-0 group focus:outline-none"
               >
                 <div
-                  className={`p-[2.5px] rounded-full transition-transform duration-200 group-hover:scale-[1.03] ${
+                  className={`p-[1.5px] rounded-full transition-transform duration-200 group-hover:scale-[1.03] ${
                     story.isViewed
-                      ? 'bg-white/[0.15]'
-                      : 'bg-gradient-to-tr from-[#6D28D9] via-[#8B5CF6] to-fuchsia-400 shadow-[0_0_16px_-4px_rgba(139,92,246,0.65)]'
+                      ? 'bg-zinc-300 dark:bg-zinc-700'
+                      : 'bg-[var(--dab-accent)]'
                   }`}
                 >
-                  <div className="p-[2px] rounded-full bg-[#18181D]">
+                  <div className="p-[2px] rounded-full bg-[#FAFAFA] dark:bg-[#09090B]">
                     <Avatar src={story.author.avatarUrl} name={story.author.fullName} size="md" />
                   </div>
                 </div>
-                <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white max-w-[66px] truncate transition-colors">
+                <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-950 dark:group-hover:text-white max-w-[62px] truncate transition-colors">
                   {story.authorId === currentUser.id ? 'You' : story.author.username}
                 </span>
               </motion.button>
@@ -288,7 +284,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                 {orderedStories.map((s, i) => (
                   <div key={s.id} className="h-1 flex-1 rounded-full bg-white/20 overflow-hidden">
                     {i < activeIndex ? (
-                      <div className="h-full w-full rounded-full bg-[#A78BFA]" />
+                      <div className="h-full w-full rounded-full bg-[#D6F51B]" />
                     ) : i === activeIndex ? (
                       <motion.div
                         key={`prog-${activeStory.id}-${showViewers || showHighlightPicker ? 'paused' : 'run'}`}
@@ -297,7 +293,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                           width: showViewers || showHighlightPicker || activeStory.mediaType === 'video' ? '35%' : '100%',
                         }}
                         transition={{ duration: 6, ease: 'linear' }}
-                        className="h-full rounded-full bg-[#A78BFA]"
+                        className="h-full rounded-full bg-[#D6F51B]"
                       />
                     ) : (
                       <div className="h-full w-0" />
@@ -396,14 +392,14 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                         }}
                         className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA] hover:text-white px-2.5 py-1.5 rounded-xl bg-white/[0.05] border border-white/[0.08] transition-colors"
                       >
-                        <Eye size={14} strokeWidth={1.85} className="text-[#A78BFA]" />
+                        <Eye size={14} strokeWidth={1.85} className="text-[#D6F51B]" />
                         <span className="font-mono-nums text-white">{activeStory.viewersCount}</span> viewers
                       </button>
 
                       <button
                         type="button"
                         onClick={openHighlightPicker}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#6D28D9] hover:bg-[#7C3AED] px-3 py-1.5 rounded-xl transition-colors"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-[#171A08] bg-[#D6F51B] hover:bg-[#c5e316] px-3 py-1.5 rounded-xl transition-colors"
                       >
                         <BookmarkPlus size={14} strokeWidth={1.85} />
                         Add to Highlight
@@ -441,7 +437,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
 
                         {loadingHighlights ? (
                           <div className="flex items-center gap-2 text-xs text-[#A1A1AA] py-1">
-                            <Loader2 size={13} className="animate-spin text-[#A78BFA]" /> Loading highlights…
+                            <Loader2 size={13} className="animate-spin text-[#D6F51B]" /> Loading highlights…
                           </div>
                         ) : myHighlights.length > 0 ? (
                           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -456,7 +452,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                                   className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                                     alreadyAdded
                                       ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                                      : 'bg-white/[0.04] border-white/[0.09] hover:border-[#8B5CF6] text-white'
+                                      : 'bg-white/[0.04] border-white/[0.09] hover:border-[#D6F51B] text-white'
                                   }`}
                                 >
                                   {alreadyAdded ? <Check size={12} /> : <Plus size={12} />}
@@ -475,12 +471,12 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                             placeholder="New highlight title…"
                             aria-label="New highlight title"
                             maxLength={32}
-                            className="flex-1 rounded-xl bg-[#121216] border border-white/[0.08] px-3 py-1.5 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+                            className="flex-1 rounded-xl bg-[#121216] border border-white/[0.08] px-3 py-1.5 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#D6F51B]"
                           />
                           <button
                             type="submit"
                             disabled={savingHighlight || !newHighlightTitle.trim()}
-                            className="px-3 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] disabled:opacity-40 text-xs font-semibold text-white whitespace-nowrap"
+                            className="px-3 py-1.5 rounded-xl bg-[#D6F51B] hover:bg-[#c5e316] disabled:opacity-40 text-xs font-semibold text-[#171A08] whitespace-nowrap"
                           >
                             {savingHighlight ? 'Saving…' : 'Create'}
                           </button>
@@ -498,7 +494,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                             whileTap={{ scale: 0.86 }}
                             type="button"
                             onClick={() => sendReaction(emoji, label)}
-                            className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6] hover:bg-[#6D28D9]/25 text-[#A1A1AA] hover:text-white flex items-center justify-center transition-colors"
+                            className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/[0.09] hover:border-[#D6F51B] hover:bg-[#D6F51B]/20 text-[#A1A1AA] hover:text-white flex items-center justify-center transition-colors"
                             aria-label={`React with ${label}`}
                           >
                             <Icon size={15} strokeWidth={1.85} />
@@ -506,7 +502,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                         ))}
                       </div>
                       <span className="text-[11px] text-[#71717A] flex items-center gap-1">
-                        <Zap size={11} strokeWidth={1.85} className="text-[#A78BFA]" /> Quick react
+                        <Zap size={11} strokeWidth={1.85} className="text-[#D6F51B]" /> Quick react
                       </span>
                     </div>
                     <form onSubmit={sendReply} className="flex items-center gap-2">
@@ -515,13 +511,13 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
                         placeholder={`Reply to ${activeStory.author.username}…`}
-                        className="flex-1 rounded-xl bg-[#121216] border border-white/[0.08] px-3 py-2 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+                        className="flex-1 rounded-xl bg-[#121216] border border-white/[0.08] px-3 py-2 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#D6F51B]"
                       />
                       <button
                         type="submit"
                         disabled={!replyText.trim()}
                         aria-label="Send story reply"
-                        className="min-h-[36px] px-3 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] disabled:opacity-40 text-white transition-colors"
+                        className="min-h-[36px] px-3 rounded-xl bg-[#D6F51B] hover:bg-[#c5e316] disabled:opacity-40 text-[#171A08] transition-colors"
                       >
                         <Send size={14} strokeWidth={1.85} />
                       </button>

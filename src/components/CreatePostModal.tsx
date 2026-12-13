@@ -171,15 +171,15 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         transition={{ duration: 0.2, ease: EASE_SMOOTH }}
         className="w-full max-w-lg rounded-3xl glass-elevated overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
-          <h2 id="create-modal-title" className="font-editorial text-2xl text-white leading-none">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.08] dark:border-white/[0.08]">
+          <h2 id="create-modal-title" className="font-editorial text-2xl text-zinc-950 dark:text-white leading-none">
             Create on DAB UP
           </h2>
           <button
             type="button"
             aria-label="Close create dialog"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-[#A1A1AA] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="p-1.5 rounded-xl text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
           >
             <X size={18} strokeWidth={1.9} />
           </button>
@@ -187,12 +187,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
         {/* Mode Tabs */}
         <div className="px-5 pt-4">
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#121216] border border-white/[0.08]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08]">
             <button
               type="button"
               onClick={() => setTab('post')}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                tab === 'post' ? 'bg-[#6D28D9] text-white' : 'text-[#A1A1AA] hover:text-white'
+                tab === 'post'
+                  ? 'bg-[#D6F51B] text-[#171A08]'
+                  : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <ImageIcon size={15} strokeWidth={1.85} /> Post
@@ -201,7 +203,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               type="button"
               onClick={() => setTab('short')}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                tab === 'short' ? 'bg-[#6D28D9] text-white' : 'text-[#A1A1AA] hover:text-white'
+                tab === 'short'
+                  ? 'bg-[#D6F51B] text-[#171A08]'
+                  : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <Clapperboard size={15} strokeWidth={1.85} /> Short Video
@@ -210,7 +214,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               type="button"
               onClick={() => setTab('story')}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                tab === 'story' ? 'bg-[#6D28D9] text-white' : 'text-[#A1A1AA] hover:text-white'
+                tab === 'story'
+                  ? 'bg-[#D6F51B] text-[#171A08]'
+                  : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <Zap size={15} strokeWidth={1.85} /> 24h Story
@@ -220,13 +226,13 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-200">
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-200">
               {error}
             </div>
           )}
 
           {/* File Upload Dropzone */}
-          <label className="block cursor-pointer rounded-2xl border border-dashed border-white/[0.14] hover:border-[#8B5CF6] bg-[#121216] p-5 text-center transition-colors">
+          <label className="block cursor-pointer rounded-2xl border border-dashed border-black/[0.15] dark:border-white/[0.14] hover:border-[#8FA600] dark:hover:border-[#D6F51B] bg-zinc-50 dark:bg-[#121216] p-5 text-center transition-colors">
             <input
               type="file"
               accept={tab === 'short' ? 'video/mp4,video/webm' : 'image/*,video/mp4,video/webm'}
@@ -234,8 +240,8 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               className="hidden"
             />
             {uploading ? (
-              <div className="flex flex-col items-center gap-2 py-4 text-[#A1A1AA]">
-                <Loader2 size={24} className="animate-spin text-[#A78BFA]" />
+              <div className="flex flex-col items-center gap-2 py-4 text-zinc-500 dark:text-[#A1A1AA]">
+                <Loader2 size={24} className="animate-spin text-[#556B00] dark:text-[#D6F51B]" />
                 <span className="text-xs">Uploading media…</span>
               </div>
             ) : mediaUrl ? (
@@ -245,21 +251,21 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 ) : (
                   <img src={mediaUrl} alt="Upload preview" className="max-h-56 mx-auto rounded-xl object-cover" />
                 )}
-                <p className="text-xs text-[#A78BFA] font-medium">Click to replace media</p>
+                <p className="text-xs text-[#556B00] dark:text-[#D6F51B] font-medium">Click to replace media</p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 py-4">
-                <div className="w-11 h-11 rounded-full bg-[#6D28D9]/20 border border-[#8B5CF6]/35 flex items-center justify-center text-[#A78BFA]">
+                <div className="w-11 h-11 rounded-full bg-[#D6F51B]/20 dark:bg-[#D6F51B]/15 border border-[#8FA600]/45 dark:border-[#D6F51B]/35 flex items-center justify-center text-[#556B00] dark:text-[#D6F51B]">
                   {tab === 'short' ? <Video size={20} strokeWidth={1.85} /> : <Upload size={20} strokeWidth={1.85} />}
                 </div>
-                <p className="text-sm font-medium text-white">
+                <p className="text-sm font-medium text-zinc-950 dark:text-white">
                   {tab === 'short'
                     ? `Upload short video (max ${maxShortVideoSeconds}s)`
                     : tab === 'story'
                     ? 'Upload photo or video for 24h story'
                     : 'Upload photo or video (optional for text posts)'}
                 </p>
-                <p className="text-xs text-[#71717A]">JPG, PNG, WebP, GIF, MP4, or WebM</p>
+                <p className="text-xs text-zinc-500 dark:text-[#71717A]">JPG, PNG, WebP, GIF, MP4, or WebM</p>
               </div>
             )}
           </label>
@@ -269,7 +275,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             <button
               type="button"
               onClick={() => setShowUrlInput((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-[#A1A1AA] hover:text-[#A78BFA] transition-colors"
+              className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-[#A1A1AA] hover:text-[#556B00] dark:hover:text-[#D6F51B] transition-colors"
             >
               <Link2 size={14} strokeWidth={1.85} /> {showUrlInput ? 'Hide media link' : 'Or paste media URL'}
             </button>
@@ -277,7 +283,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMediaUrl('')}
-                className="inline-flex items-center gap-1 text-rose-400 hover:text-rose-300"
+                className="inline-flex items-center gap-1 text-rose-500 dark:text-rose-400 hover:text-rose-600 dark:hover:text-rose-300"
               >
                 <Trash2 size={14} strokeWidth={1.85} /> Remove media
               </button>
@@ -291,12 +297,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 value={urlDraft}
                 onChange={(e) => setUrlDraft(e.target.value)}
                 placeholder="https://example.com/photo.jpg"
-                className="flex-1 rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+                className="flex-1 rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
               />
               <button
                 type="button"
                 onClick={applyMediaUrl}
-                className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/[0.09] hover:border-[#8B5CF6] text-xs font-semibold text-white"
+                className="px-3 py-2 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] border border-black/[0.09] dark:border-white/[0.09] hover:border-[#8FA600] dark:hover:border-[#D6F51B] text-xs font-semibold text-zinc-900 dark:text-white"
               >
                 Attach
               </button>
@@ -305,7 +311,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
           {/* Caption */}
           <div>
-            <label htmlFor="create-caption" className="block text-xs font-medium text-[#A1A1AA] mb-1.5">
+            <label htmlFor="create-caption" className="block text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] mb-1.5">
               Caption &amp; Hashtags
             </label>
             <textarea
@@ -314,7 +320,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Write something memorable… add #hashtags or @mentions"
-              className="w-full rounded-2xl bg-[#121216] border border-white/[0.09] px-3.5 py-2.5 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6] resize-none"
+              className="w-full rounded-2xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3.5 py-2.5 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B] resize-none"
             />
           </div>
 
@@ -322,14 +328,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-[#A1A1AA] hover:text-white hover:bg-white/[0.05]"
+              className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
             >
               Cancel
             </button>
             <MagneticButton
               type="submit"
               disabled={submitting || uploading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] disabled:opacity-50 text-xs font-semibold text-white transition-colors"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D6F51B] hover:bg-[#c5e316] border border-black/10 dark:border-transparent disabled:opacity-50 text-xs font-semibold text-[#171A08] transition-colors"
             >
               {submitting && <Loader2 size={14} className="animate-spin" />}
               {tab === 'story' ? 'Publish Story' : tab === 'short' ? 'Publish Short' : 'Publish Post'}

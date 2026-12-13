@@ -7,6 +7,7 @@ interface LogoProps {
   variant?: 'mark' | 'full' | 'splash';
   className?: string;
   showTagline?: boolean;
+  compact?: boolean;
 }
 
 export const DabUpMark: React.FC<{ size?: number; className?: string }> = ({
@@ -28,23 +29,23 @@ export const DabUpLogo: React.FC<LogoProps> = ({
   variant = 'full',
   className = '',
   showTagline = false,
+  compact = false,
 }) => {
   if (variant === 'mark') {
-    return <DabUpMark size={38} className={className} />;
+    return <DabUpMark size={compact ? 28 : 38} className={className} />;
   }
 
   if (variant === 'splash') {
     return (
       <div className={`flex flex-col items-center text-center ${className}`}>
         <div className="relative">
-          <div className="absolute -inset-4 rounded-full bg-[#7C3AED]/28 blur-2xl" />
           <DabUpMark size={76} className="relative" />
         </div>
-        <span className="mt-4 text-2xl font-extrabold tracking-tight text-white">
-          DAB <span className="text-[#8B5CF6]">UP</span>
+        <span className="mt-4 text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+          DAB <span className="text-[#556B00] dark:text-[#D6F51B]">UP</span>
         </span>
         {showTagline && (
-          <p className="mt-1 font-editorial italic text-lg text-[#A1A1AA]">
+          <p className="mt-1 font-editorial italic text-lg text-zinc-600 dark:text-[#A1A1AA]">
             Your World, Your Feed.
           </p>
         )}
@@ -53,14 +54,20 @@ export const DabUpLogo: React.FC<LogoProps> = ({
   }
 
   return (
-    <div className={`flex items-center gap-3 whitespace-nowrap shrink-0 ${className}`}>
-      <DabUpMark size={36} />
+    <div
+      className={`flex items-center ${compact ? 'gap-2' : 'gap-3'} whitespace-nowrap shrink-0 ${className}`}
+    >
+      <DabUpMark size={compact ? 28 : 36} />
       <div className="flex flex-col leading-none">
-        <span className="text-[17px] font-extrabold tracking-tight text-white">
-          DAB <span className="text-[#A78BFA]">UP</span>
+        <span
+          className={`${
+            compact ? 'text-[15px]' : 'text-[17px]'
+          } font-extrabold tracking-tight text-zinc-950 dark:text-white`}
+        >
+          DAB UP
         </span>
         {showTagline && (
-          <span className="mt-0.5 font-editorial italic text-[13px] text-[#A1A1AA] tracking-normal">
+          <span className="mt-0.5 font-editorial italic text-[13px] text-zinc-500 dark:text-[#A1A1AA] tracking-normal">
             Your World, Your Feed.
           </span>
         )}
@@ -71,11 +78,15 @@ export const DabUpLogo: React.FC<LogoProps> = ({
 
 export const VerifiedBadge: React.FC<{ size?: number }> = ({ size = 15 }) => (
   <span
-    className="inline-flex items-center justify-center shrink-0 text-[#A78BFA]"
+    className="inline-flex items-center justify-center shrink-0"
     title="Verified DAB UP Account"
     aria-label="Verified account"
   >
-    <BadgeCheck size={size} strokeWidth={2} className="fill-[#6D28D9]/30 text-[#A78BFA]" />
+    <BadgeCheck
+      size={size}
+      strokeWidth={2}
+      className="fill-[#D6F51B] text-[#171A08]"
+    />
   </span>
 );
 
@@ -116,10 +127,10 @@ export const Avatar: React.FC<AvatarProps> = ({
   return (
     <div className={`relative inline-flex shrink-0 ${className}`}>
       <div
-        className={`${SIZE_CLASSES[size]} rounded-full overflow-hidden flex items-center justify-center font-bold text-white bg-gradient-to-br from-[#6D28D9]/80 via-[#2E1065]/70 to-[#18181D] ${
+        className={`${SIZE_CLASSES[size]} rounded-full overflow-hidden flex items-center justify-center font-bold text-zinc-900 dark:text-white bg-zinc-200 dark:bg-zinc-800 ${
           ring
-            ? 'ring-2 ring-[#8B5CF6] ring-offset-2 ring-offset-[#0D0D10]'
-            : 'border border-white/[0.10]'
+            ? 'ring-2 ring-[#D6F51B] ring-offset-2 ring-offset-[#FAFAFA] dark:ring-offset-[#09090B]'
+            : 'border border-black/[0.08] dark:border-white/[0.10]'
         }`}
       >
         {src && !failed ? (
@@ -137,7 +148,7 @@ export const Avatar: React.FC<AvatarProps> = ({
       </div>
       {online && (
         <span
-          className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#A78BFA] ring-2 ring-[#151519] shadow-[0_0_8px_rgba(167,139,250,0.75)]"
+          className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FAFAFA] dark:ring-[#111114]"
           title="Online now"
         />
       )}

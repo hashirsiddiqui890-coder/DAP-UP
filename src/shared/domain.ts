@@ -1,5 +1,6 @@
 import type {
   AccountStatus,
+  FeedMode,
   PlatformSettings,
   PostItem,
   StoryItem,
@@ -313,4 +314,41 @@ export function formatRelativeTime(timestamp: number, now = Date.now()): string 
   const diffWeek = Math.floor(diffDay / 7);
   if (diffWeek < 5) return `${diffWeek}w`;
   return new Date(timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+export function isEligibleHomeLeadReel(
+  item: PostItem,
+  feedMode: FeedMode,
+  currentUserId?: string | null,
+): boolean {
+  if (item.kind !== 'short') return false;
+  if (item.mediaType !== 'video') return false;
+  if (!item.mediaUrl || item.mediaUrl.trim().length === 0) return false;
+  if (item.author.status !== 'active') return false;
+  if (feedMode === 'following') {
+    if (currentUserId && item.authorId === currentUserId) return true;
+    return Boolean(item.author.isFollowing);
+  }
+  return true;
+}
+
+export function selectHomeFeedWithLeadReel(
+  posts: PostItem[],
+  reels: PostItem[],
+  feedMode: FeedMode,
+  currentUserId?: string | null,
+): { leadReel: PostItem | null; feedPosts: PostItem[] } {
+  const leadReel =
+    reels.find((r) => isEligibleHomeLeadReel(r, feedMode, currentUserId)) ||
+    posts.find((p) => isEligibleHomeLeadReel(p, feedMode, currentUserId)) ||
+    null;
+
+  if (!leadReel) {
+    return { leadReel: null, feedPosts: posts };
+  }
+
+  return {
+    leadReel,
+    feedPosts: posts.filter((p) => p.id !== leadReel.id),
+  };
 }

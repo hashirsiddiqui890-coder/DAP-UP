@@ -248,7 +248,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   if (loading) {
     return (
       <div className="glass-card rounded-3xl p-12 flex justify-center">
-        <Loader2 size={24} className="animate-spin text-[#A78BFA]" />
+        <Loader2 size={24} className="animate-spin text-[#556B00] dark:text-[#D6F51B]" />
       </div>
     );
   }
@@ -257,10 +257,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     return (
       <div className="glass-card rounded-3xl p-6 sm:p-8 max-w-lg mx-auto space-y-3">
         <div className="flex items-center gap-2.5">
-          <ShieldAlert size={22} strokeWidth={1.85} className="text-[#A78BFA]" />
-          <h1 className="font-editorial text-2xl text-white">Super Admin Access Restricted</h1>
+          <ShieldAlert size={22} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />
+          <h1 className="font-editorial text-2xl text-zinc-950 dark:text-white">Super Admin Access Restricted</h1>
         </div>
-        <p className="text-sm text-[#A1A1AA] leading-relaxed">
+        <p className="text-sm text-zinc-500 dark:text-[#A1A1AA] leading-relaxed">
           This dashboard is exclusively restricted to the platform owner account.
         </p>
       </div>
@@ -272,10 +272,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {/* Header */}
       <div className="glass-card rounded-3xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Shield size={20} strokeWidth={1.85} className="text-[#A78BFA]" />
+          <Shield size={20} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />
           <div>
-            <h1 className="font-editorial text-3xl text-white leading-none">Super Admin Dashboard</h1>
-            <p className="text-xs text-[#A1A1AA] mt-1 flex items-center gap-1">
+            <h1 className="font-editorial text-3xl text-zinc-950 dark:text-white leading-none">Super Admin Dashboard</h1>
+            <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] mt-1 flex items-center gap-1">
               <span>Owner: {currentUser.username}</span>
               {currentUser.isVerified && <VerifiedBadge size={12} />}
               <span>· {currentUser.fullName}</span>
@@ -299,8 +299,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               onClick={() => setTab(id)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 tab === id
-                  ? 'bg-[#6D28D9] text-white'
-                  : 'bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                  ? 'bg-[#D6F51B] text-[#171A08] border border-black/10 dark:border-transparent'
+                  : 'bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               {label}
@@ -319,8 +319,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             { label: 'Open Reports', value: stats.openReports },
           ].map((kpi) => (
             <div key={kpi.label} className="glass-card rounded-2xl p-4">
-              <p className="text-xs text-[#A1A1AA]">{kpi.label}</p>
-              <p className="font-mono-nums text-2xl font-bold text-white mt-1">
+              <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">{kpi.label}</p>
+              <p className="font-mono-nums text-2xl font-bold text-zinc-950 dark:text-white mt-1">
                 {formatCompactCount(kpi.value)}
               </p>
             </div>
@@ -331,19 +331,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {tab === 'users' && (
         <div className="glass-card rounded-3xl p-5 space-y-4">
           <div className="relative">
-            <Search size={16} strokeWidth={1.85} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A78BFA]" />
+            <Search size={16} strokeWidth={1.85} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#556B00] dark:text-[#D6F51B]" />
             <input
               type="search"
               value={userQuery}
               onChange={(e) => setUserQuery(e.target.value)}
               placeholder="Search users by username, name, or user ID…"
-              className="w-full rounded-xl bg-[#121216] border border-white/[0.09] pl-10 pr-4 py-2 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+              className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] pl-10 pr-4 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
             />
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-[#A1A1AA] border-b border-white/[0.08]">
+              <thead className="text-zinc-500 dark:text-[#A1A1AA] border-b border-black/[0.08] dark:border-white/[0.08]">
                 <tr>
                   <th className="py-2.5 pr-4 font-semibold">Account</th>
                   <th className="py-2.5 pr-4 font-semibold">Role</th>
@@ -352,49 +352,49 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <th className="py-2.5 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                 {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-white/[0.03] transition-colors">
+                  <tr key={u.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2.5">
                         <Avatar src={u.avatarUrl} name={u.fullName} size="xs" />
                         <div>
-                          <div className="flex items-center gap-1 font-semibold text-white">
+                          <div className="flex items-center gap-1 font-semibold text-zinc-950 dark:text-white">
                             <span>{u.username}</span>
                             {u.isVerified && <VerifiedBadge size={12} />}
                           </div>
-                          <span className="text-[11px] text-[#71717A]">{u.fullName}</span>
+                          <span className="text-[11px] text-zinc-500 dark:text-[#71717A]">{u.fullName}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 pr-4 text-[#A1A1AA] capitalize">{u.role}</td>
+                    <td className="py-3 pr-4 text-zinc-600 dark:text-[#A1A1AA] capitalize">{u.role}</td>
                     <td className="py-3 pr-4">
                       <div className="flex flex-col">
                         <span
                           className={`font-medium capitalize ${
                             u.status === 'active'
-                              ? 'text-emerald-400'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : u.status === 'suspended'
-                              ? 'text-amber-300'
-                              : 'text-rose-400'
+                              ? 'text-amber-600 dark:text-amber-300'
+                              : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
                           {u.status}
                         </span>
                         {u.status === 'suspended' && u.suspendedUntil && (
-                          <span className="text-[10px] text-amber-200/80 font-mono-nums">
+                          <span className="text-[10px] text-amber-600/90 dark:text-amber-200/80 font-mono-nums">
                             {formatRemainingSuspension(u.suspendedUntil)}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono-nums text-white">{u.followersCount}</td>
+                    <td className="py-3 pr-4 text-right font-mono-nums text-zinc-950 dark:text-white">{u.followersCount}</td>
                     <td className="py-3 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => toggleVerify(u.id, !u.isVerified)}
-                          className="px-2 py-1 rounded-lg bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6]/50 text-[11px] text-[#A78BFA]"
+                          className="px-2 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.09] dark:border-white/[0.09] hover:border-[#8FA600]/60 dark:hover:border-[#D6F51B]/60 text-[11px] text-[#556B00] dark:text-[#D6F51B]"
                         >
                           <BadgeCheck size={12} strokeWidth={1.85} className="inline mr-1" />
                           {u.isVerified ? 'Unverify' : 'Verify'}
@@ -406,7 +406,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               onClick={() =>
                                 setUserRole(u.id, u.role === 'moderator' ? 'user' : 'moderator')
                               }
-                              className="px-2 py-1 rounded-lg bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6]/50 text-[11px] text-white"
+                              className="px-2 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.09] dark:border-white/[0.09] hover:border-[#8FA600]/60 dark:hover:border-[#D6F51B]/60 text-[11px] text-zinc-950 dark:text-white"
                             >
                               <Users size={12} strokeWidth={1.85} className="inline mr-1" />
                               {u.role === 'moderator' ? 'Remove Mod' : 'Make Mod'}
@@ -415,7 +415,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setUserStatus(u.id, 'active')}
-                                className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] text-emerald-300"
+                                className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] text-emerald-700 dark:text-emerald-300"
                               >
                                 Restore
                               </button>
@@ -426,7 +426,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                   setSuspendDays(7);
                                   setSuspendTarget(u);
                                 }}
-                                className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-[11px] text-amber-300"
+                                className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-[11px] text-amber-700 dark:text-amber-300"
                               >
                                 <Clock size={12} strokeWidth={1.85} className="inline mr-1" />
                                 Suspend
@@ -436,7 +436,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setUserStatus(u.id, 'banned')}
-                                className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[11px] text-rose-300"
+                                className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[11px] text-rose-700 dark:text-rose-300"
                               >
                                 Ban
                               </button>
@@ -444,7 +444,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setDeleteUserTarget(u)}
-                              className="px-2 py-1 rounded-lg bg-rose-600/25 border border-rose-500/35 hover:bg-rose-600/40 text-[11px] text-rose-200"
+                              className="px-2 py-1 rounded-lg bg-rose-600/15 dark:bg-rose-600/25 border border-rose-500/35 hover:bg-rose-600/30 dark:hover:bg-rose-600/40 text-[11px] text-rose-700 dark:text-rose-200"
                             >
                               <UserMinus size={12} strokeWidth={1.85} className="inline mr-1" />
                               Remove ID
@@ -463,24 +463,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
       {tab === 'reports' && (
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h2 className="font-editorial text-xl text-white flex items-center gap-2">
-            <Flag size={15} strokeWidth={1.85} className="text-[#A78BFA]" /> Safety &amp; Content Reports
+          <h2 className="font-editorial text-xl text-zinc-950 dark:text-white flex items-center gap-2">
+            <Flag size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" /> Safety &amp; Content Reports
           </h2>
           {reports.length === 0 ? (
-            <p className="text-xs text-[#71717A] py-4">No reports filed.</p>
+            <p className="text-xs text-zinc-500 dark:text-[#71717A] py-4">No reports filed.</p>
           ) : (
             <div className="space-y-2.5">
               {reports.map((r) => (
                 <div
                   key={r.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#121216] border border-white/[0.08]"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08]"
                 >
                   <div className="space-y-1 text-xs">
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-zinc-950 dark:text-white">
                       {r.targetType.toUpperCase()} · {r.targetPreview || r.targetId}
                     </p>
-                    <p className="text-[#A1A1AA]">Reason: {r.reason}</p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-zinc-600 dark:text-[#A1A1AA]">Reason: {r.reason}</p>
+                    <p className="text-[11px] text-zinc-500 dark:text-[#71717A]">
                       Reported by {r.reporter?.username || 'user'} · Status: {r.status}
                     </p>
                   </div>
@@ -489,7 +489,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       <button
                         type="button"
                         onClick={() => resolveReport(r.id, 'dismissed')}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6]/50 text-xs text-white"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.09] dark:border-white/[0.09] hover:border-[#8FA600]/60 dark:hover:border-[#D6F51B]/60 text-xs text-zinc-950 dark:text-white"
                       >
                         <X size={13} strokeWidth={1.85} /> Dismiss
                       </button>
@@ -512,48 +512,48 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {tab === 'posts' && (
         <div className="glass-card rounded-3xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-editorial text-xl text-white">All Platform Posts &amp; Reels</h2>
-            <span className="text-xs font-mono-nums text-[#A1A1AA]">
+            <h2 className="font-editorial text-xl text-zinc-950 dark:text-white">All Platform Posts &amp; Reels</h2>
+            <span className="text-xs font-mono-nums text-zinc-500 dark:text-[#A1A1AA]">
               {posts.length} {posts.length === 1 ? 'post' : 'posts'}
             </span>
           </div>
 
           <div className="relative">
-            <Search size={16} strokeWidth={1.85} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A78BFA]" />
+            <Search size={16} strokeWidth={1.85} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#556B00] dark:text-[#D6F51B]" />
             <input
               type="search"
               value={postQuery}
               onChange={(e) => setPostQuery(e.target.value)}
               placeholder="Search any post by username, name, caption, or #tag…"
-              className="w-full rounded-xl bg-[#121216] border border-white/[0.09] pl-10 pr-4 py-2 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+              className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] pl-10 pr-4 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
             />
           </div>
 
           {posts.length === 0 ? (
-            <p className="text-xs text-[#71717A] py-4">No posts matched.</p>
+            <p className="text-xs text-zinc-500 dark:text-[#71717A] py-4">No posts matched.</p>
           ) : (
             <div className="space-y-2.5">
               {posts.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#121216] border border-white/[0.08]"
+                  className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {p.mediaUrl && p.mediaType === 'image' ? (
                       <img
                         src={p.mediaUrl}
                         alt=""
-                        className="w-11 h-11 rounded-xl object-cover shrink-0 border border-white/[0.08]"
+                        className="w-11 h-11 rounded-xl object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.08]"
                       />
                     ) : (
                       <Avatar src={p.author.avatarUrl} name={p.author.fullName} size="sm" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white truncate">
+                      <p className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
                         {p.author.username}{' '}
-                        <span className="font-normal text-[#71717A]">· {p.author.fullName} · {p.kind}</span>
+                        <span className="font-normal text-zinc-500 dark:text-[#71717A]">· {p.author.fullName} · {p.kind}</span>
                       </p>
-                      <p className="text-xs text-[#A1A1AA] truncate mt-0.5">
+                      <p className="text-xs text-zinc-600 dark:text-[#A1A1AA] truncate mt-0.5">
                         {p.caption || 'Media post'}
                       </p>
                     </div>
@@ -562,7 +562,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     type="button"
                     aria-label={`Remove post ${p.id}`}
                     onClick={() => deletePost(p.id)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 shrink-0"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-700 dark:text-rose-300 shrink-0"
                   >
                     <Trash2 size={13} strokeWidth={1.85} /> Remove Post
                   </button>
@@ -575,12 +575,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
       {tab === 'settings' && settings && (
         <form onSubmit={saveSettings} className="glass-card rounded-3xl p-6 space-y-4">
-          <h2 className="font-editorial text-xl text-white flex items-center gap-2">
-            <Settings size={15} strokeWidth={1.85} className="text-[#A78BFA]" /> Platform Configuration
+          <h2 className="font-editorial text-xl text-zinc-950 dark:text-white flex items-center gap-2">
+            <Settings size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" /> Platform Configuration
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block text-[#A1A1AA] mb-1">Max Short Video Duration (seconds)</label>
+              <label className="block text-zinc-500 dark:text-[#A1A1AA] mb-1">Max Short Video Duration (seconds)</label>
               <input
                 type="number"
                 min={10}
@@ -589,11 +589,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onChange={(e) =>
                   setSettings({ ...settings, maxShortVideoSeconds: Number(e.target.value) })
                 }
-                className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
               />
             </div>
             <div>
-              <label className="block text-[#A1A1AA] mb-1">Auto-Verify Min Followers</label>
+              <label className="block text-zinc-500 dark:text-[#A1A1AA] mb-1">Auto-Verify Min Followers</label>
               <input
                 type="number"
                 min={0}
@@ -601,11 +601,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onChange={(e) =>
                   setSettings({ ...settings, autoVerifyMinFollowers: Number(e.target.value) })
                 }
-                className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
               />
             </div>
             <div>
-              <label className="block text-[#A1A1AA] mb-1">Auto-Verify Min Posts</label>
+              <label className="block text-zinc-500 dark:text-[#A1A1AA] mb-1">Auto-Verify Min Posts</label>
               <input
                 type="number"
                 min={0}
@@ -613,11 +613,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onChange={(e) =>
                   setSettings({ ...settings, autoVerifyMinPosts: Number(e.target.value) })
                 }
-                className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
               />
             </div>
             <div>
-              <label className="block text-[#A1A1AA] mb-1">Auto-Verify Min Engagement</label>
+              <label className="block text-zinc-500 dark:text-[#A1A1AA] mb-1">Auto-Verify Min Engagement</label>
               <input
                 type="number"
                 min={0}
@@ -625,13 +625,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onChange={(e) =>
                   setSettings({ ...settings, autoVerifyMinEngagement: Number(e.target.value) })
                 }
-                className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-[#121216] border border-white/[0.08] text-xs">
-            <span className="text-white">Allow new user registrations</span>
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08] text-xs">
+            <span className="text-zinc-950 dark:text-white">Allow new user registrations</span>
             <button
               type="button"
               onClick={() =>
@@ -639,8 +639,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               }
               className={`px-3 py-1 rounded-lg font-semibold ${
                 settings.registrationOpen
-                  ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'bg-rose-500/20 text-rose-300'
+                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
               }`}
             >
               {settings.registrationOpen ? 'Open' : 'Paused'}
@@ -648,19 +648,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-[#A1A1AA] mb-1">Platform Banner Message (optional)</label>
+            <label className="block text-xs text-zinc-500 dark:text-[#A1A1AA] mb-1">Platform Banner Message (optional)</label>
             <input
               type="text"
               value={settings.maintenanceBanner}
               onChange={(e) => setSettings({ ...settings, maintenanceBanner: e.target.value })}
               placeholder="Leave empty to hide"
-              className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+              className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
             />
           </div>
 
           <MagneticButton
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] text-xs font-semibold text-white transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#D6F51B] hover:bg-[#c5e316] border border-black/10 dark:border-transparent text-xs font-semibold text-[#171A08] transition-colors"
           >
             Save Platform Settings
           </MagneticButton>
@@ -686,18 +686,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               className="w-full max-w-sm rounded-3xl glass-elevated p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="font-editorial text-2xl text-white">Suspend Account</h2>
+                <h2 className="font-editorial text-2xl text-zinc-950 dark:text-white">Suspend Account</h2>
                 <button
                   type="button"
                   aria-label="Close suspend dialog"
                   onClick={() => setSuspendTarget(null)}
-                  className="text-[#A1A1AA] hover:text-white"
+                  className="text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                 >
                   <X size={18} strokeWidth={1.85} />
                 </button>
               </div>
-              <p className="text-xs text-[#A1A1AA]">
-                Suspend <strong className="text-white">{suspendTarget.username}</strong> ({suspendTarget.fullName}). How many days should this suspension last?
+              <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+                Suspend <strong className="text-zinc-950 dark:text-white">{suspendTarget.username}</strong> ({suspendTarget.fullName}). How many days should this suspension last?
               </p>
 
               <form onSubmit={handleConfirmSuspend} className="space-y-4">
@@ -709,8 +709,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       onClick={() => setSuspendDays(d)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                         suspendDays === d
-                          ? 'bg-[#6D28D9] border-[#8B5CF6] text-white'
-                          : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                          ? 'bg-[#D6F51B] border-[#8FA600] dark:border-[#D6F51B] text-[#171A08]'
+                          : 'bg-zinc-100 dark:bg-[#121216] border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
                       {d} {d === 1 ? 'day' : 'days'}
@@ -719,7 +719,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="suspend-days-input" className="block text-xs text-[#A1A1AA] mb-1">
+                  <label htmlFor="suspend-days-input" className="block text-xs text-zinc-500 dark:text-[#A1A1AA] mb-1">
                     Suspension Duration (days)
                   </label>
                   <input
@@ -729,7 +729,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     max={365}
                     value={suspendDays}
                     onChange={(e) => setSuspendDays(Number(e.target.value))}
-                    className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-sm font-mono-nums text-white focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-sm font-mono-nums text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B]"
                   />
                 </div>
 
@@ -737,7 +737,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSuspendTarget(null)}
-                    className="px-4 py-2 rounded-xl text-xs text-[#A1A1AA] hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                   >
                     Cancel
                   </button>
@@ -774,24 +774,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               className="w-full max-w-sm rounded-3xl glass-elevated p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="font-editorial text-2xl text-white">Permanently Remove ID</h2>
+                <h2 className="font-editorial text-2xl text-zinc-950 dark:text-white">Permanently Remove ID</h2>
                 <button
                   type="button"
                   aria-label="Close remove user dialog"
                   onClick={() => setDeleteUserTarget(null)}
-                  className="text-[#A1A1AA] hover:text-white"
+                  className="text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                 >
                   <X size={18} strokeWidth={1.85} />
                 </button>
               </div>
-              <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                This will permanently delete <strong className="text-white">{deleteUserTarget.username}</strong> ({deleteUserTarget.fullName}) along with all of their posts, stories, highlights, comments, followers, and chats. This action cannot be undone.
+              <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] leading-relaxed">
+                This will permanently delete <strong className="text-zinc-950 dark:text-white">{deleteUserTarget.username}</strong> ({deleteUserTarget.fullName}) along with all of their posts, stories, highlights, comments, followers, and chats. This action cannot be undone.
               </p>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setDeleteUserTarget(null)}
-                  className="px-4 py-2 rounded-xl text-xs text-[#A1A1AA] hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                 >
                   Cancel
                 </button>

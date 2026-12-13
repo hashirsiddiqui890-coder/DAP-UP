@@ -11,6 +11,7 @@ import {
   isSuperAdminUser,
   isSuspensionActive,
   rankForYouPosts,
+  selectHomeFeedWithLeadReel,
   validateAgeFromDob,
   validateEmail,
   validatePassword,
@@ -183,4 +184,99 @@ test('timed suspension computes expiry and auto-expires once duration elapses', 
 
   assert.equal(formatRemainingSuspension(expiry, now), '5 days remaining');
   assert.equal(formatRemainingSuspension(now + 3 * 60 * 60 * 1000, now), '3 hours remaining');
+});
+
+test('selectHomeFeedWithLeadReel picks one eligible reel, respects following feed, and avoids duplication', () => {
+  const now = 1_700_000_000_000;
+  const makeItem = (overrides: Partial<PostItem>): PostItem => ({
+    id: 'p1',
+    authorId: 'u1',
+    author: {
+      id: 'u1',
+      username: 'creator1',
+      fullName: 'Creator One',
+      bio: '',
+      avatarUrl: '',
+      isVerified: false,
+      emailVerified: true,
+      role: 'user',
+      status: 'active',
+      followersCount: 10,
+      followingCount: 5,
+      postsCount: 2,
+      interests: [],
+      isFollowing: false,
+      createdAt: now - 100000,
+      lastActiveAt: now,
+    },
+    kind: 'photo',
+    mediaUrl: '/uploads/photo.jpg',
+    mediaType: 'image',
+    caption: 'Test',
+    hashtags: [],
+    likesCount: 0,
+    commentsCount: 0,
+    bookmarksCount: 0,
+    sharesCount: 0,
+    viewsCount: 0,
+    isLiked: false,
+    isBookmarked: false,
+    createdAt: now - 3600_000,
+    ...overrides,
+  });
+
+  const post1 = makeItem({ id: 'post_1', kind: 'photo' });
+  const post2 = makeItem({ id: 'post_2', kind: 'video', mediaUrl: '/uploads/vid.mp4', mediaType: 'video' });
+  const reelUnfollowed = makeItem({
+    id: 'reel_1',
+    authorId: 'u_other',
+    kind: 'short',
+    mediaType: 'video',
+    mediaUrl: '/uploads/reel1.mp4',
+  });
+  const reelFollowed = makeItem({
+    id: 'reel_2',
+    authorId: 'u_followed',
+    author: {
+      ...makeItem({}).author,
+      id: 'u_followed',
+      username: 'followed_creator',
+      isFollowing: true,
+    },
+    kind: 'short',
+    mediaType: 'video',
+    mediaUrl: '/uploads/reel2.mp4',
+  });
+
+  // For You selects first eligible reel and leaves posts intact
+  const forYou = selectHomeFeedWithLeadReel([post1, post2], [reelUnfollowed, reelFollowed], 'forYou', 'me');
+  assert.equal(forYou.leadReel?.id, 'reel_1');
+  assert.deepEqual(
+    forYou.feedPosts.map((p) => p.id),
+    ['post_1', 'post_2'],
+  );
+
+  // Following skips unfollowed reel and picks followed creator's reel
+  const following = selectHomeFeedWithLeadReel([post1, post2], [reelUnfollowed, reelFollowed], 'following', 'me');
+  assert.equal(following.leadReel?.id, 'reel_2');
+  assert.deepEqual(
+    following.feedPosts.map((p) => p.id),
+    ['post_1', 'post_2'],
+  );
+
+  // No duplication if lead reel also existed in posts list
+  const deduped = selectHomeFeedWithLeadReel([reelUnfollowed, post1], [reelUnfollowed], 'forYou', 'me');
+  assert.equal(deduped.leadReel?.id, 'reel_1');
+  assert.deepEqual(
+    deduped.feedPosts.map((p) => p.id),
+    ['post_1'],
+  );
+
+  // Following with only unfollowed reel returns null leadReel and keeps feedPosts intact
+  const noEligible = selectHomeFeedWithLeadReel([post1], [reelUnfollowed], 'following', 'me');
+  assert.equal(noEligible.leadReel, null);
+  assert.deepEqual(
+    noEligible.feedPosts.map((p) => p.id),
+    ['post_1'],
+  );
 });

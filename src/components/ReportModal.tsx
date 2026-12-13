@@ -75,8 +75,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Flag size={17} strokeWidth={1.85} className="text-amber-400" />
-            <h2 id="report-modal-title" className="font-editorial text-2xl text-white leading-none">
+            <Flag size={17} strokeWidth={1.85} className="text-amber-500 dark:text-amber-400" />
+            <h2 id="report-modal-title" className="font-editorial text-2xl text-zinc-950 dark:text-white leading-none">
               Report {label}
             </h2>
           </div>
@@ -84,14 +84,14 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             type="button"
             aria-label="Close report modal"
             onClick={onClose}
-            className="p-1 text-[#A1A1AA] hover:text-white transition-colors"
+            className="p-1 text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white transition-colors"
           >
             <X size={18} strokeWidth={1.85} />
           </button>
         </div>
 
         {error && (
-          <p className="rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs text-rose-200">
+          <p className="rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
             {error}
           </p>
         )}
@@ -105,8 +105,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 onClick={() => setReason(opt)}
                 className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition-colors ${
                   reason === opt
-                    ? 'bg-[#6D28D9]/20 border-[#8B5CF6]/60 text-white'
-                    : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:border-[#8B5CF6]/40'
+                    ? 'bg-[#D6F51B]/20 dark:bg-[#D6F51B]/15 border-[#8FA600]/70 dark:border-[#D6F51B]/60 text-zinc-950 dark:text-white font-medium'
+                    : 'bg-zinc-100 dark:bg-[#121216] border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:border-[#8FA600]/45 dark:hover:border-[#D6F51B]/45'
                 }`}
               >
                 {opt}
@@ -115,7 +115,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="report-details" className="block text-xs text-[#A1A1AA] mb-1">
+            <label htmlFor="report-details" className="block text-xs text-zinc-500 dark:text-[#A1A1AA] mb-1">
               Details
             </label>
             <textarea
@@ -123,7 +123,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-xl bg-[#121216] border border-white/[0.09] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#8B5CF6] resize-none"
+              className="w-full rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.09] dark:border-white/[0.09] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B] resize-none"
             />
           </div>
 
@@ -131,7 +131,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs text-[#A1A1AA] hover:text-white transition-colors"
+              className="px-4 py-2 text-xs text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
               Cancel
             </button>

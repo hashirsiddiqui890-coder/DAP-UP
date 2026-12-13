@@ -22,6 +22,7 @@ import { AnimatedLikeButton, EASE_SMOOTH } from './MotionPrimitives';
 interface PostCardProps {
   post: PostItem;
   currentUser: UserSelf;
+  variant?: 'feed' | 'card';
   onSelectUser: (username: string) => void;
   onSelectHashtag: (tag: string) => void;
   onPostUpdated: (updated: PostItem) => void;
@@ -34,6 +35,7 @@ interface PostCardProps {
 export const PostCard: React.FC<PostCardProps> = ({
   post,
   currentUser,
+  variant = 'card',
   onSelectUser,
   onSelectHashtag,
   onPostUpdated,
@@ -213,7 +215,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             key={idx}
             type="button"
             onClick={() => onSelectHashtag(tag)}
-            className="text-[#A78BFA] hover:text-violet-300 font-medium"
+            className="text-zinc-950 dark:text-zinc-100 hover:underline decoration-[#D6F51B] underline-offset-2 font-medium"
           >
             {part}
           </button>
@@ -226,7 +228,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             key={idx}
             type="button"
             onClick={() => onSelectUser(handle)}
-            className="text-violet-300 hover:underline font-medium"
+            className="text-zinc-950 dark:text-zinc-100 hover:underline font-medium"
           >
             {part}
           </button>
@@ -236,21 +238,27 @@ export const PostCard: React.FC<PostCardProps> = ({
     });
   };
 
+  const isFeedVariant = variant === 'feed';
+
   return (
     <motion.article
       data-testid="feed-post-card"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-      className="glass-card rounded-3xl overflow-hidden hover:border-white/[0.12] transition-colors"
+      className={
+        isFeedVariant
+          ? 'border-b border-black/[0.08] dark:border-white/[0.09] pb-2 bg-transparent'
+          : 'glass-card rounded-3xl overflow-hidden transition-colors'
+      }
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3.5">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center justify-between px-3 sm:px-4 py-3">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => onSelectUser(post.author.username)}
-            className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+            className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dab-accent)]"
             aria-label={`View ${post.author.username} profile`}
           >
             <Avatar
@@ -265,17 +273,21 @@ export const PostCard: React.FC<PostCardProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectUser(post.author.username)}
-                className="text-sm font-semibold text-white hover:text-[#A78BFA] transition-colors truncate"
+                className="text-[13px] font-semibold text-zinc-950 dark:text-white hover:underline transition-colors truncate"
               >
                 {post.author.username}
               </button>
-              {post.author.isVerified && <VerifiedBadge size={14} />}
-              <span className="text-xs text-[#71717A]" aria-hidden="true">·</span>
-              <span className="font-mono-nums text-xs text-[#A1A1AA]">
+              {post.author.isVerified && <VerifiedBadge size={13} />}
+              <span className="text-[11px] text-zinc-400 dark:text-zinc-500" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono-nums text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
                 {formatRelativeTime(post.createdAt)}
               </span>
             </div>
-            <p className="text-xs text-[#71717A] truncate">{post.author.fullName}</p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+              {post.author.fullName}
+            </p>
           </div>
         </div>
 
@@ -284,9 +296,9 @@ export const PostCard: React.FC<PostCardProps> = ({
             type="button"
             aria-label="Post options"
             onClick={() => setMenuOpen((v) => !v)}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#A1A1AA] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
           >
-            <MoreHorizontal size={20} strokeWidth={1.85} />
+            <MoreHorizontal size={18} strokeWidth={1.85} />
           </button>
           <AnimatePresence>
             {menuOpen && (
@@ -301,7 +313,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                   <button
                     type="button"
                     onClick={handleDeletePost}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-rose-400 hover:bg-white/[0.05] text-left"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-rose-500 dark:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-left"
                   >
                     <Trash2 size={14} strokeWidth={1.85} />
                     Delete post
@@ -315,7 +327,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                         setMenuOpen(false);
                         onReport('post', post.id, `post by ${post.author.username}`);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-white hover:bg-white/[0.05] text-left"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-zinc-900 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-left"
                     >
                       <Flag size={14} strokeWidth={1.85} />
                       Report post
@@ -323,7 +335,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                     <button
                       type="button"
                       onClick={handleBlockAuthor}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-rose-300 hover:bg-white/[0.05] text-left"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-rose-500 dark:text-rose-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-left"
                     >
                       <UserX size={14} strokeWidth={1.85} />
                       Block {post.author.username}
@@ -340,7 +352,11 @@ export const PostCard: React.FC<PostCardProps> = ({
       {post.mediaUrl && (
         <div
           onDoubleClick={handleMediaDoubleClick}
-          className="relative bg-[#0D0D10] border-y border-white/[0.06] select-none"
+          className={`relative bg-zinc-100 dark:bg-black select-none ${
+            isFeedVariant
+              ? 'mx-3 sm:mx-4 rounded-xl overflow-hidden border border-black/[0.06] dark:border-white/[0.08]'
+              : 'border-y border-black/[0.06] dark:border-white/[0.06]'
+          }`}
         >
           {post.mediaType === 'video' ? (
             <video
@@ -360,7 +376,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               className="w-full max-h-[540px] object-cover"
             />
           ) : (
-            <div className="h-64 flex flex-col items-center justify-center gap-2 bg-[#141418] text-[#71717A]">
+            <div className="h-64 flex flex-col items-center justify-center gap-2 bg-zinc-100 dark:bg-[#141418] text-zinc-500">
               <ImageOff size={24} strokeWidth={1.85} />
               <span className="text-xs">Media preview unavailable</span>
             </div>
@@ -375,18 +391,15 @@ export const PostCard: React.FC<PostCardProps> = ({
                 transition={{ duration: 0.36, ease: EASE_SMOOTH }}
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
-                <Heart
-                  size={80}
-                  className="fill-[#8B5CF6] text-[#A78BFA] drop-shadow-[0_0_28px_rgba(139,92,246,0.8)]"
-                />
+                <Heart size={80} className="fill-rose-500 text-rose-400 drop-shadow-lg" />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       )}
 
-      {/* Instagram-style Actions & Caption */}
-      <div className="px-4 sm:px-5 py-3.5 space-y-2">
+      {/* Actions & Caption */}
+      <div className="px-3 sm:px-4 py-2.5 space-y-1.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 -ml-2">
             <AnimatedLikeButton
@@ -404,9 +417,9 @@ export const PostCard: React.FC<PostCardProps> = ({
               type="button"
               onClick={loadComments}
               aria-label={`Comments on post by ${post.author.username}`}
-              className="min-h-[40px] min-w-[40px] px-2 flex items-center justify-center rounded-xl text-[#A1A1AA] hover:text-white transition-colors"
+              className="min-h-[40px] min-w-[40px] px-2 flex items-center justify-center rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
-              <MessageCircle size={22} strokeWidth={1.85} />
+              <MessageCircle size={21} strokeWidth={1.85} />
             </motion.button>
 
             <motion.button
@@ -414,9 +427,9 @@ export const PostCard: React.FC<PostCardProps> = ({
               type="button"
               onClick={handleShare}
               aria-label={`Share post by ${post.author.username}`}
-              className="min-h-[40px] min-w-[40px] px-2 flex items-center justify-center rounded-xl text-[#A1A1AA] hover:text-white transition-colors"
+              className="min-h-[40px] min-w-[40px] px-2 flex items-center justify-center rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
-              <Send size={21} strokeWidth={1.85} />
+              <Send size={20} strokeWidth={1.85} />
             </motion.button>
           </div>
 
@@ -429,39 +442,44 @@ export const PostCard: React.FC<PostCardProps> = ({
             aria-label={post.isBookmarked ? 'Remove bookmark' : 'Bookmark post'}
             className={`min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-xl transition-colors ${
               post.isBookmarked
-                ? 'text-[#A78BFA]'
-                : 'text-[#A1A1AA] hover:text-white'
+                ? 'text-zinc-950 dark:text-[#D6F51B]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
           >
             <Bookmark
-              size={22}
+              size={21}
               strokeWidth={1.85}
-              className={post.isBookmarked ? 'fill-[#8B5CF6] text-[#A78BFA]' : ''}
+              className={post.isBookmarked ? 'fill-current' : ''}
             />
           </motion.button>
         </div>
 
         {/* Counts Row */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-white">
+        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-950 dark:text-white">
           <span className="font-mono-nums">
             {formatCompactCount(post.likesCount)} {post.likesCount === 1 ? 'like' : 'likes'}
           </span>
           {post.commentsCount > 0 && (
             <>
-              <span className="text-[#71717A]" aria-hidden="true">·</span>
+              <span className="text-zinc-400 dark:text-zinc-600" aria-hidden="true">
+                ·
+              </span>
               <button
                 type="button"
                 onClick={loadComments}
-                className="font-mono-nums text-[#A1A1AA] hover:text-white font-medium"
+                className="font-mono-nums text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white font-medium"
               >
-                {formatCompactCount(post.commentsCount)} {post.commentsCount === 1 ? 'comment' : 'comments'}
+                {formatCompactCount(post.commentsCount)}{' '}
+                {post.commentsCount === 1 ? 'comment' : 'comments'}
               </button>
             </>
           )}
           {post.sharesCount > 0 && (
             <>
-              <span className="text-[#71717A]" aria-hidden="true">·</span>
-              <span className="font-mono-nums text-[#A1A1AA] font-medium">
+              <span className="text-zinc-400 dark:text-zinc-600" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono-nums text-zinc-600 dark:text-zinc-400 font-medium">
                 {formatCompactCount(post.sharesCount)} {post.sharesCount === 1 ? 'share' : 'shares'}
               </span>
             </>
@@ -469,15 +487,15 @@ export const PostCard: React.FC<PostCardProps> = ({
         </div>
 
         {post.caption && (
-          <p className="text-sm text-[#A1A1AA] leading-relaxed whitespace-pre-wrap">
+          <p className="text-[13px] text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
             <button
               type="button"
               onClick={() => onSelectUser(post.author.username)}
-              className="font-semibold text-white hover:text-[#A78BFA] mr-1.5"
+              className="font-semibold text-zinc-950 dark:text-white hover:underline mr-1.5"
             >
               {post.author.username}
             </button>
-            <span className="text-white/90">{renderCaption(post.caption)}</span>
+            <span>{renderCaption(post.caption)}</span>
           </p>
         )}
 
@@ -491,11 +509,11 @@ export const PostCard: React.FC<PostCardProps> = ({
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
               className="overflow-hidden"
             >
-              <div className="pt-3 mt-2 border-t border-white/[0.08] space-y-3">
+              <div className="pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.08] space-y-3">
                 {loadingComments ? (
-                  <p className="text-xs text-[#71717A]">Loading comments…</p>
+                  <p className="text-xs text-zinc-500">Loading comments…</p>
                 ) : comments.length === 0 ? (
-                  <p className="text-xs text-[#71717A]">No comments yet. Start the conversation.</p>
+                  <p className="text-xs text-zinc-500">No comments yet. Start the conversation.</p>
                 ) : (
                   <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
                     {comments.map((c) => (
@@ -507,16 +525,18 @@ export const PostCard: React.FC<PostCardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onSelectUser(c.author.username)}
-                                className="font-semibold text-white hover:text-[#A78BFA]"
+                                className="font-semibold text-zinc-950 dark:text-white hover:underline"
                               >
                                 {c.author.username}
                               </button>
                               {c.author.isVerified && <VerifiedBadge size={12} />}
-                              <span className="text-[#71717A] font-mono-nums">
+                              <span className="text-zinc-500 font-mono-nums">
                                 {formatRelativeTime(c.createdAt)}
                               </span>
                             </div>
-                            <p className="text-[#A1A1AA] mt-0.5 break-words">{c.text}</p>
+                            <p className="text-zinc-700 dark:text-zinc-300 mt-0.5 break-words">
+                              {c.text}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -525,7 +545,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                               type="button"
                               aria-label={`Delete comment by ${c.author.username}`}
                               onClick={() => deleteComment(c.id)}
-                              className="p-1 text-[#71717A] hover:text-rose-400"
+                              className="p-1 text-zinc-500 hover:text-rose-500"
                             >
                               <Trash2 size={12} />
                             </button>
@@ -534,8 +554,10 @@ export const PostCard: React.FC<PostCardProps> = ({
                             <button
                               type="button"
                               aria-label={`Report comment by ${c.author.username}`}
-                              onClick={() => onReport('comment', c.id, `comment by ${c.author.username}`)}
-                              className="p-1 text-[#71717A] hover:text-amber-400"
+                              onClick={() =>
+                                onReport('comment', c.id, `comment by ${c.author.username}`)
+                              }
+                              className="p-1 text-zinc-500 hover:text-amber-500"
                             >
                               <ShieldAlert size={12} />
                             </button>
@@ -553,13 +575,13 @@ export const PostCard: React.FC<PostCardProps> = ({
                     onChange={(e) => setCommentText(e.target.value)}
                     placeholder="Add a comment…"
                     aria-label="Add a comment"
-                    className="flex-1 rounded-xl bg-[#121216]/90 border border-white/[0.08] px-3 py-2 text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6]"
+                    className="flex-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/[0.08] dark:border-white/[0.1] px-3 py-2 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-[#D6F51B]"
                   />
                   <button
                     type="submit"
                     disabled={submittingComment || !commentText.trim()}
                     aria-label="Send comment"
-                    className="min-h-[36px] px-3.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1 transition-colors"
+                    className="min-h-[36px] px-3.5 rounded-xl bg-zinc-950 dark:bg-[#D6F51B] text-white dark:text-[#171A08] disabled:opacity-40 text-xs font-semibold flex items-center gap-1 transition-colors"
                   >
                     <Send size={13} strokeWidth={2} />
                     Post

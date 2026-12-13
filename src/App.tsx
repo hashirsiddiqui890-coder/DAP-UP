@@ -1,31 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Clapperboard,
   Compass,
   Hash,
   House,
-  Image as ImageIcon,
-  Loader2,
   LogOut,
   MessageCircle,
+  Moon,
   MoreHorizontal,
   PlusSquare,
   Search,
   Settings,
   Shield,
+  Sun,
   UserCheck,
   UserPlus,
   UserRound,
   WifiOff,
-  X,
-  Zap,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthScreen } from './components/AuthScreen';
 import { CreatePostModal } from './components/CreatePostModal';
 import { ExploreSearchView } from './components/ExploreSearchView';
+import { HomeLeadReel } from './components/HomeLeadReel';
 import { Avatar, DabUpLogo, VerifiedBadge } from './components/Logo';
 import { MessagesView } from './components/MessagesView';
 import {
@@ -43,10 +42,15 @@ import { ReportModal } from './components/ReportModal';
 import { SettingsView } from './components/SettingsView';
 import { StoriesBar } from './components/StoriesBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { apiRequest, getAuthToken, setAuthToken, uploadMediaFile } from './lib/api';
+import { useTheme } from './hooks/useTheme';
+import { apiRequest, getAuthToken, setAuthToken } from './lib/api';
 import { signOutGoogle } from './lib/firebaseAuth';
 import { playUiSound } from './lib/sound';
-import { formatCompactCount, isSuperAdminUser } from './shared/domain';
+import {
+  formatCompactCount,
+  isSuperAdminUser,
+  selectHomeFeedWithLeadReel,
+} from './shared/domain';
 import type {
   FeedMode,
   PostItem,
@@ -69,6 +73,7 @@ type NavView =
 
 export default function App() {
   const isOnline = useOnlineStatus();
+  const { theme, isDark, toggleTheme } = useTheme();
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<UserSelf | null>(null);
   const [activeView, setActiveView] = useState<NavView>('home');
@@ -104,13 +109,6 @@ export default function App() {
     label: string;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-
-  // Inline Quick Post Composer
-  const [quickCaption, setQuickCaption] = useState('');
-  const [quickMediaUrl, setQuickMediaUrl] = useState('');
-  const [quickMediaType, setQuickMediaType] = useState<'image' | 'video'>('image');
-  const [quickUploading, setQuickUploading] = useState(false);
-  const [quickPublishing, setQuickPublishing] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -295,6 +293,24 @@ export default function App() {
     setActiveView('search');
   };
 
+  const syncAuthorFollowState = (authorId: string, following: boolean, followersCount: number) => {
+    const patchUser = (list: UserPublic[]) =>
+      list.map((u) =>
+        u.id === authorId ? { ...u, isFollowing: following, followersCount } : u,
+      );
+    const patchPost = (list: PostItem[]) =>
+      list.map((p) =>
+        p.authorId === authorId
+          ? { ...p, author: { ...p.author, isFollowing: following, followersCount } }
+          : p,
+      );
+    setSuggestedAccounts(patchUser);
+    setPopularCreators(patchUser);
+    setReels(patchPost);
+    setPosts(patchPost);
+    if (feedMode === 'following') loadFeed('following', 0, false);
+  };
+
   const toggleSuggestedFollow = async (target: UserPublic) => {
     playUiSound('pop');
     try {
@@ -302,67 +318,16 @@ export default function App() {
         `/api/users/${target.id}/follow`,
         { method: 'POST' },
       );
-      const patch = (list: UserPublic[]) =>
-        list.map((u) =>
-          u.id === target.id
-            ? { ...u, isFollowing: res.following, followersCount: res.followersCount }
-            : u,
-        );
-      setSuggestedAccounts(patch);
-      setPopularCreators(patch);
-      if (feedMode === 'following') loadFeed('following', 0, false);
+      syncAuthorFollowState(target.id, res.following, res.followersCount);
     } catch {
       showToast('Could not update follow.');
     }
   };
 
-  const handleQuickMediaChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setQuickUploading(true);
-    try {
-      const uploaded = await uploadMediaFile(file);
-      setQuickMediaUrl(uploaded.url);
-      setQuickMediaType(uploaded.mediaType === 'video' ? 'video' : 'image');
-      playUiSound('pop');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Media upload failed.');
-    } finally {
-      setQuickUploading(false);
-      e.target.value = '';
-    }
-  };
-
-  const handleQuickPostSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickCaption.trim() && !quickMediaUrl.trim()) {
-      showToast('Write a caption or attach a photo/video first.');
-      return;
-    }
-    setQuickPublishing(true);
-    try {
-      const res = await apiRequest<{ post: PostItem }>('/api/posts', {
-        method: 'POST',
-        body: JSON.stringify({
-          kind: quickMediaType === 'video' ? 'video' : 'photo',
-          mediaUrl: quickMediaUrl.trim(),
-          mediaType: quickMediaType,
-          caption: quickCaption.trim(),
-        }),
-      });
-      setPosts((prev) => [res.post, ...prev]);
-      setQuickCaption('');
-      setQuickMediaUrl('');
-      setQuickMediaType('image');
-      playUiSound('send');
-      loadWorkspaceData();
-      showToast('Post published to your feed.');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to publish post.');
-    } finally {
-      setQuickPublishing(false);
-    }
-  };
+  const { leadReel, feedPosts } = useMemo(
+    () => selectHomeFeedWithLeadReel(posts, reels, feedMode, currentUser?.id),
+    [posts, reels, feedMode, currentUser?.id],
+  );
 
   if (authLoading) {
     return (
@@ -432,64 +397,54 @@ export default function App() {
   const canAccessAdmin = isSuperAdminUser(currentUser);
   const isWideWorkspace = activeView === 'messages' || (activeView === 'admin' && canAccessAdmin);
   const isOwnProfileActive = activeView === 'profile' && profileUsername === currentUser.username;
+  const isHomeView = activeView === 'home';
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen dabup-canvas-bg text-white flex flex-col md:flex-row">
-        {/* Mobile Floating Glass Header (48px) */}
-        <header className="md:hidden sticky top-0 z-30 h-12 px-4 glass-dock rounded-none border-x-0 border-t-0 flex items-center justify-between">
-          <button type="button" onClick={() => switchView('home')} aria-label="DAB UP Home">
-            <DabUpLogo variant="full" />
+      <div className="min-h-screen dabup-canvas-bg text-zinc-950 dark:text-[#FAFAFA] flex flex-col md:flex-row">
+        {/* Compact Mobile Header (52px) */}
+        <header className="md:hidden sticky top-0 z-30 h-[52px] px-3 sm:px-4 bg-[#FAFAFA]/95 dark:bg-[#09090B]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.09] flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => switchView('home')}
+            aria-label="DAB UP Home"
+            className="flex items-center min-h-[44px]"
+          >
+            <DabUpLogo variant="full" compact />
           </button>
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              aria-label="Search"
+              data-testid="theme-toggle"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
               onClick={() => {
-                setSearchSeed('');
-                switchView('search');
+                playUiSound('tap');
+                toggleTheme();
               }}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-white transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
-              <Search size={20} strokeWidth={1.85} />
+              {isDark ? <Sun size={19} strokeWidth={1.85} /> : <Moon size={19} strokeWidth={1.85} />}
             </button>
             <button
               type="button"
-              aria-label="Create post"
-              onClick={() => {
-                playUiSound('pop');
-                setCreateOpen('post');
-              }}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#A78BFA] hover:text-white transition-colors"
+              data-testid="header-messages-btn"
+              aria-label="Messages"
+              onClick={() => switchView('messages')}
+              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
-              <PlusSquare size={21} strokeWidth={1.9} />
-            </button>
-            <button
-              type="button"
-              aria-label="Notifications"
-              onClick={() => switchView('notifications')}
-              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              <Bell size={20} strokeWidth={1.85} />
-              {unreadNotifications > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.9)]" />
+              <MessageCircle size={20} strokeWidth={1.85} />
+              {unreadMessages > 0 && (
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[var(--dab-accent)] ring-2 ring-[#FAFAFA] dark:ring-[#09090B]" />
               )}
-            </button>
-            <button
-              type="button"
-              aria-label="Settings"
-              onClick={() => switchView('settings')}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              <Settings size={20} strokeWidth={1.85} />
             </button>
           </div>
         </header>
 
-        {/* Desktop Floating Glass Navigation Rail */}
+        {/* Desktop Navigation Rail */}
         <aside className="hidden md:flex md:w-[76px] xl:w-[252px] shrink-0 flex-col justify-between sticky top-4 ml-3 xl:ml-4 my-4 h-[calc(100vh-2rem)] rounded-3xl glass-dock px-3 xl:px-4 py-5">
           <div className="space-y-6">
-            <div className="px-1.5">
+            <div className="px-1.5 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => switchView('home')}
@@ -502,6 +457,18 @@ export default function App() {
                 <span className="hidden xl:inline-flex">
                   <DabUpLogo variant="full" showTagline />
                 </span>
+              </button>
+              <button
+                type="button"
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-pressed={isDark}
+                onClick={() => {
+                  playUiSound('tap');
+                  toggleTheme();
+                }}
+                className="hidden xl:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+              >
+                {isDark ? <Sun size={16} strokeWidth={1.85} /> : <Moon size={16} strokeWidth={1.85} />}
               </button>
             </div>
 
@@ -519,22 +486,24 @@ export default function App() {
                     aria-current={active ? 'page' : undefined}
                     className={`relative w-full flex items-center justify-center xl:justify-between gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] transition-colors whitespace-nowrap group ${
                       active
-                        ? 'text-white font-semibold'
-                        : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] font-medium'
+                        ? 'text-zinc-950 dark:text-white font-semibold'
+                        : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-pill"
                         transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                        className="absolute inset-0 rounded-2xl bg-[#6D28D9]/24 border border-[#8B5CF6]/45 shadow-[0_0_24px_-8px_rgba(139,92,246,0.55)]"
+                        className="absolute inset-0 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.08] dark:border-white/[0.12]"
                         aria-hidden="true"
                       />
                     )}
                     <span className="relative z-10 flex items-center gap-3.5">
                       <span
                         className={`transition-transform duration-150 group-hover:scale-105 ${
-                          active ? 'text-[#A78BFA]' : 'text-[#A1A1AA] group-hover:text-white'
+                          active
+                            ? 'text-zinc-950 dark:text-[#D6F51B]'
+                            : 'text-zinc-600 dark:text-[#A1A1AA] group-hover:text-zinc-950 dark:group-hover:text-white'
                         }`}
                       >
                         {item.renderIcon(active)}
@@ -542,7 +511,7 @@ export default function App() {
                       <span className="hidden xl:inline">{item.label}</span>
                     </span>
                     {item.badge !== undefined && item.badge > 0 && (
-                      <span className="relative z-10 hidden xl:inline-flex px-2 py-0.5 rounded-full bg-[#6D28D9] text-[11px] font-bold text-white font-mono-nums shadow-sm">
+                      <span className="relative z-10 hidden xl:inline-flex px-2 py-0.5 rounded-full bg-[var(--dab-accent)] text-[11px] font-bold text-[var(--dab-on-accent)] font-mono-nums">
                         {item.badge}
                       </span>
                     )}
@@ -556,7 +525,7 @@ export default function App() {
                   playUiSound('pop');
                   setCreateOpen('post');
                 }}
-                className="w-full flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-2xl text-[13.5px] font-semibold bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#8B5CF6] text-white transition-all mt-3 whitespace-nowrap shadow-[0_10px_28px_-8px_rgba(109,40,217,0.7)] border border-[#A78BFA]/30"
+                className="w-full flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-2xl text-[13.5px] font-semibold bg-zinc-950 dark:bg-[var(--dab-accent)] text-white dark:text-[var(--dab-on-accent)] hover:opacity-90 transition-opacity mt-3 whitespace-nowrap"
               >
                 <PlusSquare size={21} strokeWidth={1.95} />
                 <span className="hidden xl:inline">Create</span>
@@ -568,21 +537,23 @@ export default function App() {
                 aria-current={isOwnProfileActive ? 'page' : undefined}
                 className={`relative w-full flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-2xl text-[13.5px] transition-colors whitespace-nowrap group ${
                   isOwnProfileActive
-                    ? 'text-white font-semibold'
-                    : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] font-medium'
+                    ? 'text-zinc-950 dark:text-white font-semibold'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium'
                 }`}
               >
                 {isOwnProfileActive && (
                   <motion.span
                     layoutId="sidebar-active-pill"
                     transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                    className="absolute inset-0 rounded-2xl bg-[#6D28D9]/24 border border-[#8B5CF6]/45 shadow-[0_0_24px_-8px_rgba(139,92,246,0.55)]"
+                    className="absolute inset-0 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.08] dark:border-white/[0.12]"
                     aria-hidden="true"
                   />
                 )}
                 <span
                   className={`relative z-10 transition-transform duration-150 group-hover:scale-105 ${
-                    isOwnProfileActive ? 'text-[#A78BFA]' : 'text-[#A1A1AA] group-hover:text-white'
+                    isOwnProfileActive
+                      ? 'text-zinc-950 dark:text-[#D6F51B]'
+                      : 'text-zinc-600 dark:text-[#A1A1AA] group-hover:text-zinc-950 dark:group-hover:text-white'
                   }`}
                 >
                   <UserRound size={21} strokeWidth={isOwnProfileActive ? 2.2 : 1.75} />
@@ -596,32 +567,46 @@ export default function App() {
                 aria-current={activeView === 'settings' ? 'page' : undefined}
                 className={`relative w-full flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-2xl text-[13.5px] transition-colors whitespace-nowrap group ${
                   activeView === 'settings'
-                    ? 'text-white font-semibold'
-                    : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] font-medium'
+                    ? 'text-zinc-950 dark:text-white font-semibold'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium'
                 }`}
               >
                 {activeView === 'settings' && (
                   <motion.span
                     layoutId="sidebar-active-pill"
                     transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                    className="absolute inset-0 rounded-2xl bg-[#6D28D9]/24 border border-[#8B5CF6]/45 shadow-[0_0_24px_-8px_rgba(139,92,246,0.55)]"
+                    className="absolute inset-0 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.08] dark:border-white/[0.12]"
                     aria-hidden="true"
                   />
                 )}
                 <span
                   className={`relative z-10 transition-transform duration-150 group-hover:scale-105 ${
-                    activeView === 'settings' ? 'text-[#A78BFA]' : 'text-[#A1A1AA] group-hover:text-white'
+                    activeView === 'settings'
+                      ? 'text-zinc-950 dark:text-[#D6F51B]'
+                      : 'text-zinc-600 dark:text-[#A1A1AA] group-hover:text-zinc-950 dark:group-hover:text-white'
                   }`}
                 >
                   <Settings size={21} strokeWidth={activeView === 'settings' ? 2.2 : 1.75} />
                 </span>
                 <span className="relative z-10 hidden xl:inline">Settings</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playUiSound('tap');
+                  toggleTheme();
+                }}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="xl:hidden w-full flex items-center justify-center px-3 py-2.5 rounded-2xl text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors"
+              >
+                {isDark ? <Sun size={20} strokeWidth={1.85} /> : <Moon size={20} strokeWidth={1.85} />}
+              </button>
             </nav>
           </div>
 
           {/* More Menu & Current User */}
-          <div className="relative space-y-2 pt-3 border-t border-white/[0.08]">
+          <div className="relative space-y-2 pt-3 border-t border-black/[0.08] dark:border-white/[0.08]">
             <AnimatePresence>
               {moreMenuOpen && (
                 <motion.div
@@ -635,9 +620,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => switchView('admin')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-white hover:bg-white/[0.06] text-left transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-900 dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left transition-colors"
                     >
-                      <Shield size={16} strokeWidth={1.85} className="text-[#A78BFA]" />
+                      <Shield size={16} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />
                       Admin Dashboard
                     </button>
                   )}
@@ -647,7 +632,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-300 hover:bg-white/[0.06] text-left transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left transition-colors"
                   >
                     <LogOut size={16} strokeWidth={1.85} />
                     Sign Out
@@ -659,13 +644,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMoreMenuOpen((v) => !v)}
-              className="w-full flex items-center justify-center xl:justify-between gap-3 px-3 py-2.5 rounded-2xl text-sm font-medium text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] transition-colors"
+              className="w-full flex items-center justify-center xl:justify-between gap-3 px-3 py-2.5 rounded-2xl text-sm font-medium text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors"
             >
               <span className="flex items-center gap-3.5">
                 <MoreHorizontal size={21} strokeWidth={1.85} />
                 <span className="hidden xl:inline text-[13.5px]">More</span>
               </span>
-              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[#71717A] max-w-[104px]">
+              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-zinc-500 max-w-[104px]">
                 <span className="truncate">{currentUser.username}</span>
                 {currentUser.isVerified && <VerifiedBadge size={12} />}
               </span>
@@ -674,16 +659,26 @@ export default function App() {
         </aside>
 
         {/* Center + Right Discovery */}
-        <div className={`flex-1 min-w-0 flex justify-center pb-24 ${isWideWorkspace ? 'md:pb-0' : 'md:pb-10'}`}>
+        <div
+          className={`flex-1 min-w-0 flex justify-center ${
+            isHomeView
+              ? 'dab-home-feed'
+              : `pb-20 ${isWideWorkspace ? 'md:pb-0' : 'md:pb-10'}`
+          }`}
+        >
           <div
             className={`w-full ${
               isWideWorkspace ? 'max-w-6xl' : 'max-w-[1060px]'
-            } px-3 sm:px-6 py-5 sm:py-6 flex gap-8 items-start`}
+            } ${
+              isHomeView
+                ? 'px-0 sm:px-6 py-0 sm:py-4'
+                : 'px-3 sm:px-6 py-4 sm:py-6'
+            } flex gap-8 items-start`}
           >
             {/* Main Content Column */}
-            <main className={`flex-1 min-w-0 ${isWideWorkspace ? '' : 'max-w-[630px] mx-auto'}`}>
+            <main className={`flex-1 min-w-0 ${isWideWorkspace ? '' : 'max-w-[600px] mx-auto'}`}>
               {maintenanceBanner && (
-                <div className="mb-4 rounded-2xl glass-card border-[#8B5CF6]/35 px-4 py-2.5 text-xs text-violet-200">
+                <div className="mx-3 sm:mx-0 my-3 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-zinc-100 dark:bg-zinc-900 px-3.5 py-2 text-xs text-zinc-800 dark:text-zinc-200">
                   {maintenanceBanner}
                 </div>
               )}
@@ -692,12 +687,12 @@ export default function App() {
                 {activeView === 'home' && (
                   <motion.div
                     key="view-home"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-                    className="space-y-5"
+                    transition={{ duration: 0.16, ease: EASE_SMOOTH }}
                   >
+                    {/* Compact Horizontally Scrollable Stories Row */}
                     <StoriesBar
                       stories={stories}
                       currentUser={currentUser}
@@ -716,187 +711,145 @@ export default function App() {
                       onToast={showToast}
                     />
 
-                    {/* Inline Quick Post Composer */}
-                    <form
-                      onSubmit={handleQuickPostSubmit}
-                      className="glass-card rounded-3xl p-4 sm:p-5 space-y-3"
+                    {/* Slim Following / For You Tab Row with Thin Lime Underline */}
+                    <div
+                      role="tablist"
+                      aria-label="Feed mode"
+                      className="grid grid-cols-2 border-b border-black/[0.08] dark:border-white/[0.09]"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-editorial text-xl text-white leading-none">
-                          Share a moment
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-mono-nums text-[#71717A]">
-                          <span>{currentUser.username}</span>
-                          {currentUser.isVerified && <VerifiedBadge size={12} />}
-                        </span>
-                      </div>
-
-                      <div className="flex items-start gap-3">
-                        <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size="sm" />
-                        <textarea
-                          rows={2}
-                          value={quickCaption}
-                          onChange={(e) => setQuickCaption(e.target.value)}
-                          placeholder={`What's happening, ${currentUser.username}… add #hashtags`}
-                          aria-label="Quick post composer"
-                          className="flex-1 bg-[#121216]/85 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6] resize-none transition-colors"
-                        />
-                      </div>
-
-                      {quickMediaUrl && (
-                        <div className="relative rounded-2xl overflow-hidden bg-[#0D0D10] border border-white/[0.08]">
-                          {quickMediaType === 'video' ? (
-                            <video src={quickMediaUrl} controls className="max-h-60 w-full object-contain bg-black" />
-                          ) : (
-                            <img src={quickMediaUrl} alt="Post attachment" className="max-h-60 w-full object-cover" />
-                          )}
-                          <button
-                            type="button"
-                            aria-label="Remove attached media"
-                            onClick={() => setQuickMediaUrl('')}
-                            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/75 backdrop-blur-md text-white flex items-center justify-center hover:bg-black"
-                          >
-                            <X size={14} strokeWidth={2} />
-                          </button>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex items-center gap-1.5">
-                          <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors whitespace-nowrap">
-                            <ImageIcon size={14} strokeWidth={1.85} className="text-[#A78BFA]" />
-                            <span>{quickUploading ? 'Uploading…' : 'Media'}</span>
-                            <input
-                              type="file"
-                              accept="image/*,video/mp4,video/webm"
-                              onChange={handleQuickMediaChange}
-                              className="hidden"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setCreateOpen('story')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors whitespace-nowrap"
-                          >
-                            <Zap size={14} strokeWidth={1.85} className="text-[#A78BFA]" />
-                            <span>Story</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCreateOpen('short')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors whitespace-nowrap"
-                          >
-                            <Clapperboard size={14} strokeWidth={1.85} className="text-[#A78BFA]" />
-                            <span>Short</span>
-                          </button>
-                        </div>
-
-                        <MagneticButton
-                          type="submit"
-                          disabled={quickPublishing || quickUploading || (!quickCaption.trim() && !quickMediaUrl.trim())}
-                          className="ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] disabled:opacity-40 text-xs font-semibold text-white transition-colors whitespace-nowrap shadow-[0_6px_20px_-6px_rgba(109,40,217,0.75)]"
-                        >
-                          {quickPublishing && <Loader2 size={13} className="animate-spin" />}
-                          Post
-                        </MagneticButton>
-                      </div>
-                    </form>
-
-                    {/* Floating Glass Feed Switcher */}
-                    <div className="flex items-center gap-1.5 glass-card rounded-2xl p-1.5">
-                      {(['forYou', 'following'] as const).map((modeOption) => {
-                        const active = feedMode === modeOption;
+                      {(
+                        [
+                          { id: 'following', label: 'Following' },
+                          { id: 'forYou', label: 'For You' },
+                        ] as const
+                      ).map((tabOption) => {
+                        const active = feedMode === tabOption.id;
                         return (
                           <button
-                            key={modeOption}
+                            key={tabOption.id}
                             type="button"
+                            role="tab"
+                            aria-selected={active}
                             onClick={() => {
                               playUiSound('tap');
-                              setFeedMode(modeOption);
+                              setFeedMode(tabOption.id);
                             }}
-                            className={`relative flex-1 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                              active ? 'text-white' : 'text-[#A1A1AA] hover:text-white'
+                            className={`relative h-10 flex items-center justify-center text-[13px] transition-colors ${
+                              active
+                                ? 'font-semibold text-zinc-950 dark:text-white'
+                                : 'font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                             }`}
                           >
+                            <span>{tabOption.label}</span>
                             {active && (
-                              <motion.span
-                                layoutId="feed-mode-pill"
-                                transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                                className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] shadow-[0_4px_16px_-4px_rgba(109,40,217,0.7)]"
+                              <span
+                                data-testid="home-feed-active-underline"
+                                className="absolute bottom-0 left-6 right-6 h-[2px] bg-[var(--dab-accent)] rounded-full"
                                 aria-hidden="true"
                               />
                             )}
-                            <span className="relative z-10">
-                              {modeOption === 'forYou' ? 'For You' : 'Following'}
-                            </span>
                           </button>
                         );
                       })}
                     </div>
 
-                    {/* Posts Stream */}
+                    {/* Feed: Inline Lead Reel (if eligible) + Rest of Feed */}
                     {postsLoading ? (
                       <FeedSkeleton />
-                    ) : posts.length === 0 ? (
-                      <div className="glass-card rounded-3xl p-10 text-center space-y-3">
-                        <p className="font-editorial text-2xl text-white">
+                    ) : !leadReel && feedPosts.length === 0 ? (
+                      <div className="px-4 py-12 text-center space-y-3">
+                        <p className="font-editorial text-2xl text-zinc-950 dark:text-white">
                           {feedMode === 'following'
                             ? 'Your Following feed is quiet'
-                            : 'Your canvas is waiting'}
+                            : 'Your feed is empty'}
                         </p>
-                        <p className="text-xs text-[#A1A1AA] max-w-sm mx-auto leading-relaxed">
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto leading-relaxed">
                           {feedMode === 'following'
-                            ? 'Follow creators in Explore or switch to For You to discover new voices.'
-                            : 'Publish the first photo, reel, or reflection to start your feed.'}
+                            ? 'Follow creators in Explore or switch to For You to discover posts and reels.'
+                            : 'Publish a photo, video, or reel to start your feed.'}
                         </p>
                         <div className="flex justify-center gap-2.5 pt-2">
                           <button
                             type="button"
                             onClick={() => switchView('explore')}
-                            className="px-4 py-2 rounded-xl bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6]/50 text-xs font-semibold text-white transition-colors"
+                            className="px-4 py-2 rounded-xl border border-black/[0.1] dark:border-white/[0.12] text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
                           >
                             Browse Explore
                           </button>
-                          <MagneticButton
+                          <button
                             type="button"
                             onClick={() => setCreateOpen('post')}
-                            className="px-4 py-2 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] text-xs font-semibold text-white transition-colors"
+                            className="px-4 py-2 rounded-xl bg-zinc-950 dark:bg-[var(--dab-accent)] text-white dark:text-[var(--dab-on-accent)] text-xs font-semibold transition-opacity hover:opacity-90"
                           >
                             Create Post
-                          </MagneticButton>
+                          </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-5">
-                        {posts.map((post) => (
+                      <div>
+                        {leadReel && (
+                          <HomeLeadReel
+                            reel={leadReel}
+                            currentUser={currentUser}
+                            onSelectUser={openProfile}
+                            onSelectHashtag={openHashtagSearch}
+                            onReelUpdated={(updated) => {
+                              setReels((prev) =>
+                                prev.map((r) => (r.id === updated.id ? updated : r)),
+                              );
+                              setPosts((prev) =>
+                                prev.map((p) => (p.id === updated.id ? updated : p)),
+                              );
+                            }}
+                            onReelDeleted={(id) => {
+                              setReels((prev) => prev.filter((r) => r.id !== id));
+                              setPosts((prev) => prev.filter((p) => p.id !== id));
+                            }}
+                            onFollowToggled={syncAuthorFollowState}
+                            onReport={(type, id, label) => setReportTarget({ type, id, label })}
+                            onBlockedUser={(uid) => {
+                              setReels((prev) => prev.filter((r) => r.authorId !== uid));
+                              setPosts((prev) => prev.filter((p) => p.authorId !== uid));
+                            }}
+                            onToast={showToast}
+                          />
+                        )}
+
+                        {feedPosts.map((post) => (
                           <PostCard
                             key={post.id}
                             post={post}
+                            variant="feed"
                             currentUser={currentUser}
                             onSelectUser={openProfile}
                             onSelectHashtag={openHashtagSearch}
                             onPostUpdated={(updated) =>
-                              setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+                              setPosts((prev) =>
+                                prev.map((p) => (p.id === updated.id ? updated : p)),
+                              )
                             }
                             onPostDeleted={(id) =>
                               setPosts((prev) => prev.filter((p) => p.id !== id))
                             }
                             onReport={(type, id, label) => setReportTarget({ type, id, label })}
-                            onBlockedUser={(uid) =>
-                              setPosts((prev) => prev.filter((p) => p.authorId !== uid))
-                            }
+                            onBlockedUser={(uid) => {
+                              setPosts((prev) => prev.filter((p) => p.authorId !== uid));
+                              setReels((prev) => prev.filter((r) => r.authorId !== uid));
+                            }}
                             onToast={showToast}
                           />
                         ))}
 
                         {hasMorePosts && (
-                          <button
-                            type="button"
-                            onClick={() => loadFeed(feedMode, posts.length, true)}
-                            className="w-full py-3 rounded-2xl glass-card hover:border-[#8B5CF6]/45 text-xs font-semibold text-[#A1A1AA] hover:text-white transition-colors"
-                          >
-                            Load more posts
-                          </button>
+                          <div className="px-3 sm:px-4 py-4">
+                            <button
+                              type="button"
+                              onClick={() => loadFeed(feedMode, posts.length, true)}
+                              className="w-full py-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-xs font-semibold text-zinc-600 dark:text-zinc-300 transition-colors"
+                            >
+                              Load more posts
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
@@ -992,6 +945,7 @@ export default function App() {
                     <ProfileView
                       targetUsername={profileUsername || currentUser.username}
                       currentUser={currentUser}
+                      unreadNotifications={unreadNotifications}
                       onUpdateSelf={setCurrentUser}
                       onStartChat={(uid) => {
                         setChatTargetUserId(uid);
@@ -999,6 +953,8 @@ export default function App() {
                       }}
                       onSelectUser={openProfile}
                       onSelectHashtag={openHashtagSearch}
+                      onOpenNotifications={() => switchView('notifications')}
+                      onOpenSettings={() => switchView('settings')}
                       onReport={(type, id, label) => setReportTarget({ type, id, label })}
                       onToast={showToast}
                     />
@@ -1015,6 +971,8 @@ export default function App() {
                   >
                     <SettingsView
                       currentUser={currentUser}
+                      theme={theme}
+                      onToggleTheme={toggleTheme}
                       onUpdateSelf={setCurrentUser}
                       onOpenAdmin={() => switchView('admin')}
                       onLogout={handleLogout}
@@ -1054,12 +1012,14 @@ export default function App() {
                     <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size="md" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="text-sm font-semibold text-white group-hover:text-[#A78BFA] transition-colors truncate">
+                        <span className="text-sm font-semibold text-zinc-950 dark:text-white group-hover:underline truncate">
                           {currentUser.username}
                         </span>
                         {currentUser.isVerified && <VerifiedBadge size={14} />}
                       </div>
-                      <p className="text-xs text-[#A1A1AA] truncate">{currentUser.fullName}</p>
+                      <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] truncate">
+                        {currentUser.fullName}
+                      </p>
                     </div>
                   </button>
                   <PWAInstallButton compact />
@@ -1068,20 +1028,20 @@ export default function App() {
                 {/* Suggested Accounts */}
                 <section className="glass-card rounded-3xl p-4 space-y-3.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-editorial text-lg text-white leading-none">
+                    <h2 className="font-editorial text-lg text-zinc-950 dark:text-white leading-none">
                       Suggested Creators
                     </h2>
                     <button
                       type="button"
                       onClick={() => switchView('explore')}
-                      className="text-xs font-semibold text-[#A78BFA] hover:text-white transition-colors"
+                      className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
                     >
                       See all
                     </button>
                   </div>
 
                   {suggestedAccounts.length === 0 ? (
-                    <p className="text-xs text-[#71717A]">No new suggestions right now.</p>
+                    <p className="text-xs text-zinc-500">No new suggestions right now.</p>
                   ) : (
                     <div className="space-y-3">
                       {suggestedAccounts.map((u) => (
@@ -1094,21 +1054,21 @@ export default function App() {
                             <Avatar src={u.avatarUrl} name={u.fullName} size="sm" online={u.isOnline} />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1">
-                                <span className="text-xs font-semibold text-white group-hover:text-[#A78BFA] transition-colors truncate">
+                                <span className="text-xs font-semibold text-zinc-950 dark:text-white group-hover:underline truncate">
                                   {u.username}
                                 </span>
                                 {u.isVerified && <VerifiedBadge size={12} />}
                               </div>
-                              <p className="text-[11px] text-[#71717A] truncate">{u.fullName}</p>
+                              <p className="text-[11px] text-zinc-500 truncate">{u.fullName}</p>
                             </div>
                           </button>
                           <button
                             type="button"
                             onClick={() => toggleSuggestedFollow(u)}
-                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-colors ${
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 shrink-0 border transition-colors ${
                               u.isFollowing
-                                ? 'bg-white/[0.05] text-[#A1A1AA] border border-white/[0.08]'
-                                : 'bg-[#6D28D9]/25 text-[#A78BFA] border border-[#8B5CF6]/30 hover:bg-[#6D28D9] hover:text-white'
+                                ? 'border-black/[0.1] dark:border-white/[0.12] text-zinc-600 dark:text-zinc-300'
+                                : 'border-transparent bg-zinc-950 dark:bg-[var(--dab-accent)] text-white dark:text-[var(--dab-on-accent)]'
                             }`}
                           >
                             {u.isFollowing ? <UserCheck size={12} strokeWidth={2} /> : <UserPlus size={12} strokeWidth={2} />}
@@ -1122,11 +1082,11 @@ export default function App() {
 
                 {/* Trending Topics */}
                 <section className="glass-card rounded-3xl p-4 space-y-3">
-                  <h2 className="font-editorial text-lg text-white leading-none">
+                  <h2 className="font-editorial text-lg text-zinc-950 dark:text-white leading-none">
                     Trending Topics
                   </h2>
                   {trendingTopics.length === 0 ? (
-                    <p className="text-xs text-[#71717A]">
+                    <p className="text-xs text-zinc-500">
                       Use #hashtags in your posts to start trending topics.
                     </p>
                   ) : (
@@ -1136,13 +1096,13 @@ export default function App() {
                           key={topic.tag}
                           type="button"
                           onClick={() => openHashtagSearch(topic.tag)}
-                          className="w-full flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-white/[0.05] text-left transition-colors"
+                          className="w-full flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-left transition-colors"
                         >
-                          <span className="flex items-center gap-1.5 text-xs font-medium text-white">
-                            <Hash size={13} strokeWidth={2} className="text-[#A78BFA]" />
+                          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-950 dark:text-white">
+                            <Hash size={13} strokeWidth={2} className="text-[#556B00] dark:text-[#D6F51B]" />
                             {topic.tag}
                           </span>
-                          <span className="font-mono-nums text-[11px] text-[#71717A]">
+                          <span className="font-mono-nums text-[11px] text-zinc-500">
                             {formatCompactCount(topic.postsCount)} {topic.postsCount === 1 ? 'post' : 'posts'}
                           </span>
                         </button>
@@ -1153,7 +1113,7 @@ export default function App() {
 
                 {/* Popular Creators */}
                 <section className="glass-card rounded-3xl p-4 space-y-3">
-                  <h2 className="font-editorial text-lg text-white leading-none">
+                  <h2 className="font-editorial text-lg text-zinc-950 dark:text-white leading-none">
                     Popular Voices
                   </h2>
                   <div className="space-y-1.5">
@@ -1162,21 +1122,21 @@ export default function App() {
                         key={u.id}
                         type="button"
                         onClick={() => openProfile(u.username)}
-                        className="w-full flex items-center justify-between gap-2 text-left hover:bg-white/[0.05] p-1.5 rounded-xl transition-colors"
+                        className="w-full flex items-center justify-between gap-2 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] p-1.5 rounded-xl transition-colors"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Avatar src={u.avatarUrl} name={u.fullName} size="xs" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1">
-                              <span className="text-xs font-semibold text-white truncate">
+                              <span className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
                                 {u.username}
                               </span>
                               {u.isVerified && <VerifiedBadge size={12} />}
                             </div>
-                            <p className="text-[11px] text-[#71717A] truncate">{u.fullName}</p>
+                            <p className="text-[11px] text-zinc-500 truncate">{u.fullName}</p>
                           </div>
                         </div>
-                        <span className="font-mono-nums text-[11px] text-[#71717A] shrink-0">
+                        <span className="font-mono-nums text-[11px] text-zinc-500 shrink-0">
                           {formatCompactCount(u.followersCount)}
                         </span>
                       </button>
@@ -1188,63 +1148,73 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Floating Glass Bottom Dock (56px, well inside <=15% cap) */}
+        {/* Mobile Anchored Bottom Navigation Bar (56px, exact order: Home, Explore, Create (+), Reels, Profile) */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-2.5 left-3 right-3 z-30 h-14 pb-safe rounded-2xl glass-dock grid grid-cols-5 items-center"
+          data-testid="mobile-bottom-nav"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 dab-bottom-nav bg-[#FAFAFA]/95 dark:bg-[#09090B]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.09] grid grid-cols-5 items-center"
         >
           {(
             [
               {
                 id: 'home',
                 label: 'Home',
-                renderIcon: (active: boolean) => <House size={20} strokeWidth={active ? 2.2 : 1.75} />,
+                renderIcon: (active: boolean) => <House size={20} strokeWidth={active ? 2.25 : 1.75} />,
               },
               {
                 id: 'explore',
                 label: 'Explore',
-                renderIcon: (active: boolean) => <Compass size={20} strokeWidth={active ? 2.2 : 1.75} />,
+                renderIcon: (active: boolean) => <Compass size={20} strokeWidth={active ? 2.25 : 1.75} />,
+              },
+              {
+                id: 'create',
+                label: 'Create',
+                renderIcon: () => <PlusSquare size={21} strokeWidth={1.85} />,
               },
               {
                 id: 'reels',
                 label: 'Reels',
-                renderIcon: (active: boolean) => <Clapperboard size={20} strokeWidth={active ? 2.2 : 1.75} />,
-              },
-              {
-                id: 'messages',
-                label: 'Messages',
-                renderIcon: (active: boolean) => <MessageCircle size={20} strokeWidth={active ? 2.2 : 1.75} />,
-                badge: unreadMessages,
+                renderIcon: (active: boolean) => <Clapperboard size={20} strokeWidth={active ? 2.25 : 1.75} />,
               },
               {
                 id: 'profile',
                 label: 'Profile',
-                renderIcon: (active: boolean) => <UserRound size={20} strokeWidth={active ? 2.2 : 1.75} />,
+                renderIcon: (active: boolean) => <UserRound size={20} strokeWidth={active ? 2.25 : 1.75} />,
               },
             ] as const
           ).map((tab) => {
             const active =
-              tab.id === 'profile' ? isOwnProfileActive : activeView === tab.id;
+              tab.id === 'profile'
+                ? isOwnProfileActive
+                : tab.id === 'explore'
+                ? activeView === 'explore' || activeView === 'search'
+                : tab.id === 'create'
+                ? Boolean(createOpen)
+                : activeView === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
+                aria-current={active && tab.id !== 'create' ? 'page' : undefined}
+                aria-label={tab.id === 'create' ? 'Create' : tab.label}
                 onClick={() => {
-                  if (tab.id === 'profile') {
+                  if (tab.id === 'create') {
+                    playUiSound('pop');
+                    setCreateOpen('post');
+                  } else if (tab.id === 'profile') {
                     openProfile(currentUser.username);
                   } else {
                     switchView(tab.id);
                   }
                 }}
                 className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  active ? 'text-[#A78BFA]' : 'text-[#A1A1AA] hover:text-white'
+                  active
+                    ? 'text-zinc-950 dark:text-[var(--dab-accent)] font-semibold'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                 }`}
               >
                 {tab.renderIcon(active)}
-                <span className="text-[10px] font-medium tracking-tight">{tab.label}</span>
-                {'badge' in tab && tab.badge ? (
-                  <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.9)]" />
-                ) : null}
+                <span className="text-[10px] tracking-tight">{tab.label}</span>
               </button>
             );
           })}
@@ -1283,7 +1253,7 @@ export default function App() {
         )}
 
         {!isOnline && (
-          <div className="fixed bottom-20 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-black shadow-lg">
+          <div className="fixed bottom-16 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-black shadow-lg">
             <WifiOff size={14} />
             Offline Mode — Reconnect to sync feed
           </div>
@@ -1297,7 +1267,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.18, ease: EASE_SMOOTH }}
-              className="fixed bottom-20 md:bottom-5 right-5 z-50 rounded-2xl glass-elevated border-[#8B5CF6]/45 px-4 py-2.5 text-xs font-medium text-white"
+              className="fixed bottom-16 md:bottom-5 right-5 z-50 rounded-2xl glass-elevated px-4 py-2.5 text-xs font-medium text-zinc-950 dark:text-white"
             >
               {toast}
             </motion.div>

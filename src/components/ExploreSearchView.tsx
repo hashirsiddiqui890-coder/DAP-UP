@@ -115,16 +115,16 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
       {/* Header + Glass Search Bar */}
       <div className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <h1 className="font-editorial text-3xl text-white leading-none">
-            Explore &amp; <span className="italic text-[#A78BFA]">Discover</span>
+          <h1 className="font-editorial text-3xl text-zinc-950 dark:text-white leading-none">
+            Explore &amp; <span className="italic text-[#556B00] dark:text-[#D6F51B]">Discover</span>
           </h1>
-          <span className="text-xs text-[#71717A]">Creators, tags &amp; visual culture</span>
+          <span className="text-xs text-zinc-500 dark:text-[#71717A]">Creators, tags &amp; visual culture</span>
         </div>
         <div className="relative">
           <Search
             size={18}
             strokeWidth={1.85}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[#A78BFA] pointer-events-none"
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[#556B00] dark:text-[#D6F51B] pointer-events-none"
           />
           <input
             type="search"
@@ -132,14 +132,14 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search creators, #hashtags, or posts…"
             aria-label="Search DAB UP"
-            className="w-full rounded-2xl glass-card pl-11 pr-10 py-3.5 text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#8B5CF6] transition-colors"
+            className="w-full rounded-2xl glass-card pl-11 pr-10 py-3.5 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#556B00] dark:focus:border-[#D6F51B] transition-colors"
           />
           {query && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-black/[0.06] dark:bg-white/[0.08] text-zinc-500 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors"
             >
               <X size={13} strokeWidth={2} />
             </button>
@@ -157,18 +157,18 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
           {/* Matching Hashtags */}
           {searchResults.hashtags.length > 0 && (
             <div className="space-y-2.5">
-              <h2 className="font-editorial text-xl text-white">Matching Hashtags</h2>
+              <h2 className="font-editorial text-xl text-zinc-950 dark:text-white">Matching Hashtags</h2>
               <div className="flex flex-wrap gap-2">
                 {searchResults.hashtags.map((h) => (
                   <button
                     key={h.tag}
                     type="button"
                     onClick={() => setQuery(`#${h.tag}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-card hover:border-[#8B5CF6]/60 text-xs font-medium text-[#A78BFA] transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-card hover:border-[#8FA600]/60 dark:hover:border-[#D6F51B]/60 text-xs font-medium text-[#556B00] dark:text-[#D6F51B] transition-colors"
                   >
                     <Hash size={13} strokeWidth={1.85} />
-                    <span className="text-white">{h.tag}</span>
-                    <span className="text-[#71717A] font-mono-nums">· {h.count}</span>
+                    <span className="text-zinc-950 dark:text-white">{h.tag}</span>
+                    <span className="text-zinc-500 dark:text-[#71717A] font-mono-nums">· {h.count}</span>
                   </button>
                 ))}
               </div>
@@ -177,9 +177,9 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
 
           {/* Matching Users */}
           <div className="space-y-3">
-            <h2 className="font-editorial text-xl text-white">Accounts</h2>
+            <h2 className="font-editorial text-xl text-zinc-950 dark:text-white">Accounts</h2>
             {searchResults.users.length === 0 ? (
-              <p className="text-xs text-[#71717A]">No matching accounts found.</p>
+              <p className="text-xs text-zinc-500 dark:text-[#71717A]">No matching accounts found.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {searchResults.users.map((u) => (
@@ -195,12 +195,12 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                       <Avatar src={u.avatarUrl} name={u.fullName} size="sm" />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="text-sm font-semibold text-white truncate">
+                          <span className="text-sm font-semibold text-zinc-950 dark:text-white truncate">
                             {u.username}
                           </span>
                           {u.isVerified && <VerifiedBadge size={13} />}
                         </div>
-                        <p className="text-xs text-[#A1A1AA] truncate">{u.fullName}</p>
+                        <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] truncate">{u.fullName}</p>
                       </div>
                     </button>
                     <MagneticButton
@@ -208,8 +208,8 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                       onClick={() => toggleFollow(u)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors ${
                         u.isFollowing
-                          ? 'bg-white/[0.06] border border-white/[0.1] text-[#A1A1AA] hover:text-white'
-                          : 'bg-[#6D28D9] hover:bg-[#7C3AED] text-white'
+                          ? 'bg-black/[0.05] dark:bg-white/[0.06] border border-black/[0.1] dark:border-white/[0.1] text-zinc-700 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
+                          : 'bg-[#D6F51B] hover:bg-[#c5e316] text-[#171A08] border border-black/10 dark:border-transparent'
                       }`}
                     >
                       {u.isFollowing ? 'Following' : 'Follow'}
@@ -222,9 +222,9 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
 
           {/* Matching Posts */}
           <div className="space-y-3">
-            <h2 className="font-editorial text-xl text-white">Matching Posts</h2>
+            <h2 className="font-editorial text-xl text-zinc-950 dark:text-white">Matching Posts</h2>
             {searchResults.posts.length === 0 ? (
-              <p className="text-xs text-[#71717A]">No posts matched your search.</p>
+              <p className="text-xs text-zinc-500 dark:text-[#71717A]">No posts matched your search.</p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {searchResults.posts.map((p) => (
@@ -245,7 +245,7 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                         />
                       )
                     ) : (
-                      <div className="p-3.5 text-xs text-[#A1A1AA] line-clamp-5">{p.caption}</div>
+                      <div className="p-3.5 text-xs text-zinc-600 dark:text-[#A1A1AA] line-clamp-5">{p.caption}</div>
                     )}
                     {p.mediaType === 'video' && (
                       <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-lg bg-black/60 backdrop-blur-md text-white flex items-center justify-center">
@@ -270,14 +270,14 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
         <>
           {/* Recommended Creators */}
           <section className="space-y-3">
-            <h2 className="font-editorial text-2xl text-white leading-none">
+            <h2 className="font-editorial text-2xl text-zinc-950 dark:text-white leading-none">
               Recommended Creators
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {creators.map((u) => (
                 <div
                   key={u.id}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-2xl glass-card hover:border-white/[0.14] transition-colors"
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-2xl glass-card hover:border-black/[0.14] dark:hover:border-white/[0.14] transition-colors"
                 >
                   <button
                     type="button"
@@ -287,13 +287,13 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                     <Avatar src={u.avatarUrl} name={u.fullName} size="md" online={u.isOnline} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="text-sm font-semibold text-white truncate">
+                        <span className="text-sm font-semibold text-zinc-950 dark:text-white truncate">
                           {u.username}
                         </span>
                         {u.isVerified && <VerifiedBadge size={13} />}
                       </div>
-                      <p className="text-xs text-[#A1A1AA] truncate">{u.fullName}</p>
-                      <p className="text-[11px] text-[#71717A] font-mono-nums">
+                      <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] truncate">{u.fullName}</p>
+                      <p className="text-[11px] text-zinc-500 dark:text-[#71717A] font-mono-nums">
                         {formatCompactCount(u.followersCount)} {u.followersCount === 1 ? 'follower' : 'followers'}
                       </p>
                     </div>
@@ -303,8 +303,8 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                     onClick={() => toggleFollow(u)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors ${
                       u.isFollowing
-                        ? 'bg-white/[0.06] border border-white/[0.09] text-[#A1A1AA] hover:text-white'
-                        : 'bg-[#6D28D9] hover:bg-[#7C3AED] text-white'
+                        ? 'bg-black/[0.05] dark:bg-white/[0.06] border border-black/[0.1] dark:border-white/[0.09] text-zinc-700 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
+                        : 'bg-[#D6F51B] hover:bg-[#c5e316] text-[#171A08] border border-black/10 dark:border-transparent'
                     }`}
                   >
                     {u.isFollowing ? (
@@ -323,13 +323,13 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
           {trendingShorts.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-editorial text-2xl text-white leading-none">
+                <h2 className="font-editorial text-2xl text-zinc-950 dark:text-white leading-none">
                   Trending Short Reels
                 </h2>
                 <button
                   type="button"
                   onClick={onOpenReels}
-                  className="text-xs font-semibold text-[#A78BFA] hover:text-white transition-colors"
+                  className="text-xs font-semibold text-[#556B00] dark:text-[#D6F51B] hover:underline transition-colors"
                 >
                   Watch in Reels
                 </button>
@@ -361,7 +361,7 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                     </div>
                     <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 to-transparent">
                       <p className="text-xs font-semibold text-white truncate">{s.author.username}</p>
-                      <p className="text-[11px] text-[#A1A1AA] font-mono-nums">
+                      <p className="text-[11px] text-zinc-300 font-mono-nums">
                         {formatCompactCount(s.viewsCount)} views
                       </p>
                     </div>
@@ -373,13 +373,13 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
 
           {/* Mixed-size Discovery Mosaic for Trending Posts */}
           <section className="space-y-3">
-            <h2 className="font-editorial text-2xl text-white leading-none">
+            <h2 className="font-editorial text-2xl text-zinc-950 dark:text-white leading-none">
               Visual Stream
             </h2>
             {trendingPosts.length === 0 ? (
               <div className="rounded-3xl glass-card p-8 text-center">
-                <p className="font-editorial text-xl text-white">No posts yet</p>
-                <p className="text-xs text-[#A1A1AA] mt-1">
+                <p className="font-editorial text-xl text-zinc-950 dark:text-white">No posts yet</p>
+                <p className="text-xs text-zinc-500 dark:text-[#A1A1AA] mt-1">
                   Posts published by creators will appear here as they gain likes and comments.
                 </p>
               </div>
@@ -407,11 +407,11 @@ export const ExploreSearchView: React.FC<ExploreSearchViewProps> = ({
                           />
                         )
                       ) : (
-                        <div className="h-full p-4 flex flex-col justify-between bg-[#131318]">
-                          <p className="text-xs text-[#A1A1AA] line-clamp-5 leading-relaxed">
+                        <div className="h-full p-4 flex flex-col justify-between bg-zinc-100 dark:bg-[#131318]">
+                          <p className="text-xs text-zinc-600 dark:text-[#A1A1AA] line-clamp-5 leading-relaxed">
                             {p.caption}
                           </p>
-                          <span className="text-[11px] font-medium text-white truncate">
+                          <span className="text-[11px] font-medium text-zinc-950 dark:text-white truncate">
                             {p.author.username}
                           </span>
                         </div>

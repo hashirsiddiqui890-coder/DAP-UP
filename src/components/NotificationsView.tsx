@@ -131,18 +131,18 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   const iconFor = (type: NotificationItem['type']) => {
     switch (type) {
       case 'like':
-        return <Heart size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <Heart size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
       case 'follow':
-        return <UserPlus size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <UserPlus size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
       case 'verification':
-        return <ShieldCheck size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <ShieldCheck size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
       case 'story_reaction':
       case 'story_reply':
-        return <Zap size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <Zap size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
       case 'message':
-        return <Send size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <Send size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
       default:
-        return <MessageCircle size={15} strokeWidth={1.85} className="text-[#A78BFA]" />;
+        return <MessageCircle size={15} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />;
     }
   };
 
@@ -151,21 +151,21 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
       <div className="glass-card rounded-3xl px-5 py-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Bell size={19} strokeWidth={1.85} className="text-[#A78BFA]" />
-            <h1 className="font-editorial text-3xl text-white leading-none">Notifications</h1>
+            <Bell size={19} strokeWidth={1.85} className="text-[#556B00] dark:text-[#D6F51B]" />
+            <h1 className="font-editorial text-3xl text-zinc-950 dark:text-white leading-none">Notifications</h1>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setShowPrefs((v) => !v)}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/[0.09] hover:border-[#8B5CF6]/55 text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
+              className="px-3 py-1.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.09] hover:border-[#8FA600]/60 dark:hover:border-[#D6F51B]/60 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
               {showPrefs ? 'Hide Settings' : 'Preferences'}
             </button>
             <button
               type="button"
               onClick={markAllRead}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-[#7C3AED] text-xs font-semibold text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D6F51B] hover:bg-[#c5e316] border border-black/10 dark:border-transparent text-xs font-semibold text-[#171A08] transition-colors"
             >
               <CheckCheck size={14} strokeWidth={1.85} /> Mark all read
             </button>
@@ -173,7 +173,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-white/[0.08] pt-3">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-black/[0.08] dark:border-white/[0.08] pt-3">
           {FILTER_TABS.map((t) => {
             const active = filter === t.id;
             return (
@@ -185,13 +185,15 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                   setFilter(t.id);
                 }}
                 className={`relative px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                  active ? 'text-white' : 'text-[#A1A1AA] hover:text-white'
+                  active
+                    ? 'text-[#171A08]'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="notif-filter-pill"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#7C3AED]"
+                    className="absolute inset-0 rounded-xl bg-[#D6F51B]"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 )}
@@ -204,7 +206,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
       {showPrefs && (
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h2 className="font-editorial text-xl text-white">Notification Preferences</h2>
+          <h2 className="font-editorial text-xl text-zinc-950 dark:text-white">Notification Preferences</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {(
               [
@@ -221,12 +223,12 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                 key={key}
                 type="button"
                 onClick={() => togglePref(key)}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121216] border border-white/[0.08] hover:border-[#8B5CF6]/45 text-xs transition-colors"
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#121216] border border-black/[0.08] dark:border-white/[0.08] hover:border-[#8FA600]/55 dark:hover:border-[#D6F51B]/55 text-xs transition-colors"
               >
-                <span className="text-white">{label}</span>
+                <span className="text-zinc-900 dark:text-white">{label}</span>
                 <span
                   className={`font-semibold ${
-                    currentUser.notificationPrefs[key] ? 'text-[#A78BFA]' : 'text-[#71717A]'
+                    currentUser.notificationPrefs[key] ? 'text-[#556B00] dark:text-[#D6F51B]' : 'text-zinc-400 dark:text-[#71717A]'
                   }`}
                 >
                   {currentUser.notificationPrefs[key] ? 'On' : 'Off'}
@@ -237,7 +239,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         </div>
       )}
 
-      <div className="glass-card rounded-3xl overflow-hidden divide-y divide-white/[0.06]">
+      <div className="glass-card rounded-3xl overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
         {loading ? (
           <div className="p-5 space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -246,10 +248,10 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-10 text-center space-y-1.5">
-            <p className="font-editorial text-2xl text-white">
+            <p className="font-editorial text-2xl text-zinc-950 dark:text-white">
               {filter === 'all' ? "You're all caught up" : `No ${filter} notifications`}
             </p>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
               Likes, comments, new followers, and mentions will appear here.
             </p>
           </div>
@@ -261,21 +263,21 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
               onClick={() => handleOpenNotification(n)}
               className={`w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors ${
                 n.read
-                  ? 'hover:bg-white/[0.04]'
-                  : 'bg-[#6D28D9]/[0.1] hover:bg-[#6D28D9]/[0.16]'
+                  ? 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  : 'bg-[#D6F51B]/[0.12] dark:bg-[#D6F51B]/[0.09] hover:bg-[#D6F51B]/[0.20] dark:hover:bg-[#D6F51B]/[0.14]'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar src={n.actor.avatarUrl} name={n.actor.fullName} size="sm" />
                 <div className="min-w-0">
-                  <p className="text-sm text-[#A1A1AA]">
-                    <span className="inline-flex items-center gap-1 font-semibold text-white align-baseline">
+                  <p className="text-sm text-zinc-600 dark:text-[#A1A1AA]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-zinc-950 dark:text-white align-baseline">
                       <span>{n.actor.username}</span>
                       {n.actor.isVerified && <VerifiedBadge size={12} />}
                     </span>{' '}
                     {n.message}
                   </p>
-                  <p className="text-[11px] text-[#71717A] font-mono-nums mt-0.5">
+                  <p className="text-[11px] text-zinc-500 dark:text-[#71717A] font-mono-nums mt-0.5">
                     {formatRelativeTime(n.createdAt)}
                   </p>
                 </div>
@@ -283,7 +285,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
               <div className="flex items-center gap-2.5 shrink-0">
                 {iconFor(n.type)}
                 {!n.read && (
-                  <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.9)]" />
+                  <span className="w-2 h-2 rounded-full bg-[#556B00] dark:bg-[#D6F51B]" />
                 )}
               </div>
             </button>
